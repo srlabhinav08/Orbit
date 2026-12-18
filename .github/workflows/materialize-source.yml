@@ -3,7 +3,7 @@ name: Transfer and verify ORBIT source
 on:
   push:
     branches: ["v0.6-fundamental-foundation"]
-    paths: ["source/orbit-v0.6-source.zip"]
+    paths: ["source/orbit-v0.6-source.zip.part-*"]
   workflow_dispatch:
 
 permissions:
@@ -18,22 +18,26 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
     steps:
-      - name: Check out development branch
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Safely expand reviewed source archive
+      - name: Rebuild and safely expand reviewed source archive
         run: |
           python - <<'PY'
           from pathlib import Path, PurePosixPath
           from zipfile import ZipFile
+          import base64
           import shutil
 
-          archive = Path("source/orbit-v0.6-source.zip")
-          if not archive.is_file():
-              raise SystemExit("Source archive is missing.")
+          source_dir = Path("source")
+          parts = sorted(source_dir.glob("orbit-v0.6-source.zip.part-*"))
+          if not parts:
+              raise SystemExit("Source archive parts are missing.")
+          archive = source_dir / "orbit-v0.6-source.zip"
+          with archive.open("wb") as output:
+              for part in parts:
+                  output.write(base64.b64decode(part.read_text().strip(), validate=True))
 
           blocked = {".env", ".venv", "venv", "data", "secrets", "__pycache__"}
           with ZipFile(archive) as bundle:
@@ -45,8 +49,6 @@ jobs:
                       raise SystemExit(f"Unexpected archive root: {item.filename}")
                   if any(part in blocked for part in name.parts):
                       raise SystemExit(f"Private path found in archive: {item.filename}")
-                  if name.name == ".env":
-                      raise SystemExit("A real .env file must never be committed.")
               for item in bundle.infolist():
                   name = PurePosixPath(item.filename)
                   relative = Path(*name.parts[1:])
@@ -57,14 +59,14 @@ jobs:
                       destination.mkdir(parents=True, exist_ok=True)
                   else:
                       destination.parent.mkdir(parents=True, exist_ok=True)
-                      with bundle.open(item) as source, destination.open("wb") as target:
-                          shutil.copyfileobj(source, target)
+                      with bundle.open(item) as src, destination.open("wb") as dst:
+                          shutil.copyfileobj(src, dst)
           PY
-      - name: Install application dependencies
+      - name: Install dependencies
         run: python -m pip install -r requirements.txt
-      - name: Run complete application test suite
+      - name: Run complete application tests
         run: python -m unittest discover -s tests -v
-      - name: Compile application and scripts
+      - name: Compile Python source
         run: python -m compileall -q app scripts tests
 
   publish-source:
@@ -72,20 +74,27 @@ jobs:
     needs: verify-source
     runs-on: ubuntu-latest
     steps:
-      - name: Check out development branch
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Expand source archive
+      - name: Expand reviewed source archive
         run: |
           python - <<'PY'
           from pathlib import Path, PurePosixPath
           from zipfile import ZipFile
+          import base64
           import shutil
 
-          archive = Path("source/orbit-v0.6-source.zip")
+          source_dir = Path("source")
+          parts = sorted(source_dir.glob("orbit-v0.6-source.zip.part-*"))
+          if not parts:
+              raise SystemExit("Source archive parts are missing.")
+          archive = source_dir / "orbit-v0.6-source.zip"
+          with archive.open("wb") as output:
+              for part in parts:
+                  output.write(base64.b64decode(part.read_text().strip(), validate=True))
+
           blocked = {".env", ".venv", "venv", "data", "secrets", "__pycache__"}
           with ZipFile(archive) as bundle:
               for item in bundle.infolist():
@@ -104,11 +113,14 @@ jobs:
                       destination.mkdir(parents=True, exist_ok=True)
                   else:
                       destination.parent.mkdir(parents=True, exist_ok=True)
-                      with bundle.open(item) as source, destination.open("wb") as target:
-                          shutil.copyfileobj(source, target)
+                      with bundle.open(item) as src, destination.open("wb") as dst:
+                          shutil.copyfileobj(src, dst)
+
           archive.unlink()
+          for part in parts:
+              part.unlink()
           try:
-              Path("source").rmdir()
+              source_dir.rmdir()
           except OSError:
               pass
           PY
