@@ -3,7 +3,7 @@ name: Transfer and verify ORBIT source
 on:
   push:
     branches: ["v0.6-fundamental-foundation"]
-    paths: ["source/orbit-v0.6-source.zip.part-*"]
+    paths: ["source/orbit-v0.6-source.zip.part-09"]
   workflow_dispatch:
 
 permissions:
