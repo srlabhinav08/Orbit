@@ -12,30 +12,15 @@ from app.metrics.core import (
 
 
 def obs(
-    observation_id,
-    metric_key,
-    value,
-    *,
-    basis="consolidated",
-    start=date(2025, 4, 1),
-    end=date(2025, 6, 30),
-    context="duration",
-    unit="INR crore",
-    status="reported",
+    observation_id, metric_key, value, *, basis="consolidated",
+    start=date(2025, 4, 1), end=date(2025, 6, 30), context="duration",
+    unit="INR crore", status="reported", period_kind="quarter",
 ):
     return FinancialObservation(
-        observation_id=observation_id,
-        company_id="company-1",
-        metric_key=metric_key,
-        value=None if value is None else Decimal(str(value)),
-        currency="INR",
-        unit=unit,
-        period_start=start,
-        period_end=end,
-        period_kind="quarter",
-        accounting_basis=basis,
-        context=context,
-        status=status,
+        observation_id=observation_id, company_id="company-1", metric_key=metric_key,
+        value=None if value is None else Decimal(str(value)), currency="INR", unit=unit,
+        period_start=start, period_end=end, period_kind=period_kind,
+        accounting_basis=basis, context=context, status=status,
     )
 
 
@@ -62,10 +47,17 @@ class MetricCoreTests(unittest.TestCase):
         self.assertEqual(result.status, "unavailable")
         self.assertIn("Cannot mix", result.reason)
 
-    def test_different_periods_cannot_be_mixed(self):
+    def test_different_periods_cannot_be_mixed_for_margin(self):
         result = margin(obs("p", "profit", 10), obs("r", "revenue", 100, start=date(2025, 1, 1)), metric_key="margin")
         self.assertEqual(result.status, "unavailable")
         self.assertIn("different reporting periods", result.reason)
+
+    def test_growth_calculates_comparable_quarters(self):
+        prior = obs("p0", "revenue", 100, start=date(2024, 4, 1), end=date(2024, 6, 30))
+        current = obs("p1", "revenue", 125, start=date(2025, 4, 1), end=date(2025, 6, 30))
+        result = growth_rate(current, prior, metric_key="revenue_growth")
+        self.assertEqual(result.value, Decimal("25.00"))
+        self.assertEqual(result.status, "calculated")
 
     def test_growth_rejects_negative_prior_period(self):
         prior = obs("p0", "revenue", -10, start=date(2024, 4, 1), end=date(2024, 6, 30))
@@ -73,11 +65,11 @@ class MetricCoreTests(unittest.TestCase):
         result = growth_rate(current, prior, metric_key="revenue_growth")
         self.assertEqual(result.status, "not_meaningful")
 
-    def test_growth_calculates_positive_base(self):
-        prior = obs("p0", "revenue", 100, start=date(2024, 4, 1), end=date(2024, 6, 30))
-        current = obs("p1", "revenue", 125, start=date(2025, 4, 1), end=date(2025, 6, 30))
+    def test_growth_rejects_different_period_kinds(self):
+        prior = obs("p0", "revenue", 100, start=date(2024, 1, 1), end=date(2024, 12, 31), period_kind="annual")
+        current = obs("p1", "revenue", 125, start=date(2025, 4, 1), end=date(2025, 6, 30), period_kind="quarter")
         result = growth_rate(current, prior, metric_key="revenue_growth")
-        self.assertEqual(result.value, Decimal("25.00"))
+        self.assertEqual(result.status, "unavailable")
 
     def test_net_debt_supports_net_cash(self):
         debt = obs("debt", "borrowings", 80, context="instant")
