@@ -1,7 +1,7 @@
 """Deterministic, provenance-aware financial metric primitives for ORBIT.
 
-This module intentionally contains no data-provider or web-access code.
-Provider adapters should first map reported facts into FinancialObservation.
+Provider adapters should map source facts into FinancialObservation first.
+This module deliberately contains no data-provider or network-access code.
 """
 from __future__ import annotations
 
@@ -51,19 +51,11 @@ class MetricResult:
     formula_id: str
     formula_version: str
     input_observation_ids: tuple[str, ...]
-    status: str  # calculated, unavailable, or not_meaningful
+    status: str
     reason: Optional[str] = None
 
 
-def _result(
-    metric_key: str,
-    value: Optional[Decimal],
-    display_unit: str,
-    formula_id: str,
-    inputs: Iterable[FinancialObservation],
-    status: str = "calculated",
-    reason: Optional[str] = None,
-) -> MetricResult:
+def _result(metric_key, value, display_unit, formula_id, inputs, status="calculated", reason=None):
     return MetricResult(
         metric_key=metric_key,
         value=value,
@@ -79,6 +71,8 @@ def _result(
 def _compatible(
     observations: tuple[FinancialObservation, ...],
     expected_context: str,
+    *,
+    same_period: bool = True,
 ) -> Optional[str]:
     if not observations:
         return "No source observations supplied."
@@ -90,15 +84,28 @@ def _compatible(
             return "Cannot mix consolidated and standalone figures."
         if item.currency != first.currency or item.unit != first.unit:
             return "Inputs use different currencies or units; convert explicitly first."
-        if item.period_end != first.period_end:
-            return "Inputs refer to different reporting dates."
         if item.context != expected_context:
             return f"Expected {expected_context} observations."
         if item.status != "reported" or item.value is None:
             return f"Input {item.metric_key} is unavailable ({item.status})."
-    if expected_context == "duration":
-        if any(item.period_start != first.period_start for item in observations):
+
+    if same_period:
+        if any(item.period_end != first.period_end for item in observations):
+            return "Inputs refer to different reporting dates."
+        if expected_context == "duration" and any(
+            item.period_start != first.period_start for item in observations
+        ):
             return "Inputs cover different reporting periods."
+    elif expected_context == "duration":
+        if any(item.period_start is None for item in observations):
+            return "Period start is required to compare duration-based observations."
+        if any(item.period_kind != first.period_kind for item in observations):
+            return "Cannot compare different period kinds."
+        durations = [(item.period_end - item.period_start).days for item in observations]  # type: ignore[operator]
+        if any(abs(duration - durations[0]) > 3 for duration in durations[1:]):
+            return "The observations cover materially different period lengths."
+        if observations[0].period_start == observations[1].period_start:
+            return "Growth inputs must refer to different reporting periods."
     return None
 
 
@@ -126,31 +133,16 @@ def ratio(
     return _result(metric_key, value, display_unit, formula_id, inputs)
 
 
-def margin(
-    profit: FinancialObservation,
-    revenue: FinancialObservation,
-    *,
-    metric_key: str,
-) -> MetricResult:
+def margin(profit: FinancialObservation, revenue: FinancialObservation, *, metric_key: str) -> MetricResult:
     return ratio(
-        profit,
-        revenue,
-        metric_key=metric_key,
-        formula_id="profit_over_revenue",
-        display_unit="%",
-        multiplier=Decimal("100"),
-        expected_context="duration",
+        profit, revenue, metric_key=metric_key, formula_id="profit_over_revenue",
+        display_unit="%", multiplier=Decimal("100"), expected_context="duration",
     )
 
 
-def growth_rate(
-    current: FinancialObservation,
-    prior: FinancialObservation,
-    *,
-    metric_key: str,
-) -> MetricResult:
+def growth_rate(current: FinancialObservation, prior: FinancialObservation, *, metric_key: str) -> MetricResult:
     inputs = (current, prior)
-    problem = _compatible(inputs, "duration")
+    problem = _compatible(inputs, "duration", same_period=False)
     if problem:
         return _result(metric_key, None, "%", "current_over_prior_minus_one", inputs, "unavailable", problem)
     assert current.value is not None and prior.value is not None
@@ -174,19 +166,12 @@ def net_debt(
     if problem:
         return _result(metric_key, None, borrowings.unit, "borrowings_minus_cash", inputs, "unavailable", problem)
     assert borrowings.value is not None and cash_equivalents.value is not None
-    value = borrowings.value - cash_equivalents.value
-    return _result(metric_key, value, borrowings.unit, "borrowings_minus_cash", inputs)
+    return _result(metric_key, borrowings.value - cash_equivalents.value, borrowings.unit, "borrowings_minus_cash", inputs)
 
 
-def current_ratio(
-    current_assets: FinancialObservation,
-    current_liabilities: FinancialObservation,
-) -> MetricResult:
+def current_ratio(current_assets: FinancialObservation, current_liabilities: FinancialObservation) -> MetricResult:
     return ratio(
-        current_assets,
-        current_liabilities,
-        metric_key="current_ratio",
-        formula_id="current_assets_over_current_liabilities",
-        display_unit="x",
+        current_assets, current_liabilities, metric_key="current_ratio",
+        formula_id="current_assets_over_current_liabilities", display_unit="x",
         expected_context="instant",
     )
