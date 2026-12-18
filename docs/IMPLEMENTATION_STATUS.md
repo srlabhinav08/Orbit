@@ -2,63 +2,69 @@
 
 Last updated: 2026-12-18
 
-## Work completed on branch v0.6-fundamental-foundation
+## GitHub development branch
 
-- Added the v0.6 product and delivery plan.
-- Added a canonical financial data model specification.
-- Added an initial metric catalogue with formula definitions and caveats.
-- Added source-rights and connector-isolation policy.
-- Added contributor guidance and an approval-before-merge workflow.
-- Added a provenance-aware Python metric core:
-  - FinancialObservation input model.
-  - MetricResult output model with formula version and input observation IDs.
-  - Margin calculation.
-  - Comparable-period growth calculation.
-  - Net debt (including negative net debt / net cash).
-  - Current ratio.
-  - Free cash flow (requires capex normalised as positive spend).
-  - Debt/equity with negative-equity guard.
-  - Operating cash-flow conversion.
-  - Interest coverage.
-  - Return on average balance, requiring adjacent opening and closing dates.
-- Added unit tests for calculation correctness, provenance, missing data, unit/basis/period mismatches, and misleading denominator cases.
-- Added a GitHub Actions workflow targeting Python 3.11, 3.12 and 3.13.
-- Expanded .gitignore to exclude local environment files, credentials, SQLite stores and private research folders.
+Branch: v0.6-fundamental-foundation
+
+Added to this branch:
+- v0.6 product and delivery plan.
+- Canonical financial data model.
+- Initial financial metric catalogue and rights policy.
+- Contributor guidance and approval-before-merge workflow.
+- Decimal-based metric core with source observation IDs and formula versions.
+- Additional deterministic calculations: free cash flow, debt/equity, cash conversion, interest coverage, and return on average balances.
+- Provider-history adapter for operating margin, net profit margin, and comparable year-over-year revenue growth.
+- Plain-language metric catalogue.
+- Tests for the provider metric adapter.
+- GitHub Actions test workflow.
+
+No changes have been merged into main.
+
+## Local v0.6 application package
+
+A full in-place update archive has been prepared locally as orbit-v0.6-update.zip. It contains the complete v0.5 application source plus v0.6 changes and preserves the user's existing .env, .venv, and data directories by omitting them from the patch.
+
+Local application improvements:
+- Consolidated, standalone, and compare-both selector.
+- Compare-both calls the provider separately for each accounting basis and combines only the rendered outputs; calculations are performed within each basis separately.
+- Offline bundled filing supports consolidated only; unsupported standalone or compare-both requests return an explicit availability error rather than fabricating data.
+- Provider-derived operating margin, net profit margin, and comparable-year revenue growth now use the Decimal-based calculation layer.
+- Metric cards show plain-language explanation, formula, and input values.
+- Added GET /api/metrics/catalogue.
+- Added a local-file filing parser; removed the automated direct NSE archive fetch helper from the local v0.6 package.
 
 ## Verification
 
-The integrated local application suite plus the new financial metric tests passed: **37 tests** on Python 3.13.
+The full local v0.6 suite passed: **40 tests, 0 failures**, on Python 3.13.
 
-Breakdown:
-- Existing v0.5 application suite: 17 tests.
-- Initial metric core: 11 tests.
-- Additional cash-flow, leverage, coverage and return tests: 9 tests.
+Additional checks:
+- Python compileall passed.
+- Node JavaScript syntax check passed.
+- FastAPI health endpoint returned version 0.6.0.
+- Metric catalogue endpoint returned 9 definitions.
+- Compare-both without a live provider returned HTTP 503 and a clear explanation because the offline snapshot contains consolidated data only.
 
-This verification was run locally against the staged v0.5 application plus the v0.6 metric package. It is not yet a GitHub Actions result. The hosted workflow has been added, but no completed CI run has yet been verified.
+Limitations of verification:
+- No live authenticated Upstox request was performed.
+- Browser automation screenshots could not be completed because local Chromium navigation is blocked in the build environment.
+- GitHub Actions has not yet been confirmed green.
 
-## Not yet completed
+## Still incomplete in GitHub
 
-- The full v0.5 application source has not yet been transferred into this GitHub repository.
-- No changes have been merged into main.
-- No cloud deployment has been created.
-- No public or licensed live financial data connector has been deployed.
-- No full quarterly/annual statement importer has been completed.
-- No consolidated/standalone company-page UI has been implemented in this repository.
-- No company-wide ratios are enabled until all required inputs and period-alignment rules are available.
+- The complete FastAPI application, static frontend, launchers, and existing v0.5 research workflow have not yet been transferred into this repository.
+- No cloud deployment exists.
+- No full financial-statement ingestion pipeline exists in the public repository.
+- No full company-page integration exists in GitHub yet, although the local v0.6 update contains the selector and metric explanation integration.
+- No public licensed financial-data source has been deployed.
 
-## Data-source caution
+## Data safety
 
-The local v0.5 archive includes a Swiggy filing snapshot and an NSE instrument directory. They are intentionally excluded from this public repository branch until their publication and redistribution rights are verified. The current repository contains specifications and calculation software, not a redistributable financial dataset.
+The public repository intentionally excludes the local Swiggy filing snapshot, local instrument directory, API credentials, private databases, and provider cache files. Public source code is not a licence to redistribute provider data.
 
-The local prototype also includes an NSE archive fetch helper and an automated NSE directory refresh script. Those are not being transferred into the public branch because NSE's terms restrict automated collection. An offline parser can be retained separately from any prohibited automated retrieval.
+## Next steps
 
-## Next implementation steps
-
-1. Finish a source and secret review of the v0.5 application.
-2. Transfer the application source without local data, credentials, cache files or unreviewed automated exchange-scraping utilities.
-3. Integrate the metric core into the FastAPI application.
-4. Expand calculation coverage and tests before exposing ratios in the UI.
-5. Add reporting-basis and period controls to the company page.
-6. Add source-linked metric explanations in the interface.
-7. Verify GitHub Actions and fix failures before opening a review pull request.
-8. Merge or deploy only after explicit owner approval.
+1. Transfer the complete application source after a secret and source-rights audit.
+2. Add a synthetic test fixture so CI does not depend on a real-company local filing snapshot.
+3. Integrate the company page with the metric catalogue and reporting-basis selector in the repository.
+4. Verify GitHub Actions.
+5. Open a review pull request; do not merge or deploy without explicit owner approval.
