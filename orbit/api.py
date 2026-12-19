@@ -2,6 +2,9 @@
 import csv
 import io
 import os
+import re
+import json
+import hashlib
 import secrets
 from fastapi import FastAPI, Depends, HTTPException, Query, UploadFile, File, Form
 from fastapi.responses import HTMLResponse
@@ -10,6 +13,7 @@ from pydantic import BaseModel, Field
 from . import db
 from .agent import RetrievalAgent
 from .analysis import analyse
+from .archive import sync_public_archive
 from .quality import validate_rows
 
 app=FastAPI(title="ORBIT Private Research",version="1.0.0")
@@ -54,6 +58,35 @@ def dashboard(user:str=Depends(require_owner)):
 @app.get("/api/status")
 def status(user:str=Depends(require_owner)):
     return db.status_summary()
+
+
+@app.get("/api/source-catalog")
+def source_catalog(user: str = Depends(require_owner)):
+    return {
+        "market_data": [
+            {"name": "TejHQ", "access": "keyless daily EOD; optional free key",
+             "datasets": ["daily prices", "corporate actions", "delivery when keyed"],
+             "terms": "https://tejhq.dev/data-terms",
+             "note": "Personal-use data service; it does not hold an NSE/BSE exchange licence."},
+            {"name": "Yahoo Finance via yfinance", "access": "no API key",
+             "datasets": ["daily prices", "financial statement aggregates", "company metadata"],
+             "terms": "https://github.com/ranaroussi/yfinance#legal-stuff",
+             "note": "Unofficial client, intended for personal use; rate limits and missing fields can occur."},
+            {"name": "GitHub Indian-market archive", "access": "public files",
+             "datasets": ["company directory", "corporate actions", "FII/DII flows", "macro", "indices"],
+             "terms": "https://github.com/aswinv90/indian-market-historical-data/blob/main/LICENSE",
+             "note": "Personal/non-commercial licence; price and index history is Yahoo-derived, not independent corroboration."}
+        ],
+        "macro": [{"name": "World Bank WDI", "access": "public API", "terms": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392"}]
+    }
+
+
+@app.post("/api/sync-public")
+async def sync_public(force: bool = Query(False), user: str = Depends(require_owner)):
+    try:
+        return await sync_public_archive(force=force)
+    except Exception as exc:
+        raise HTTPException(502, "Public dataset sync failed safely: " + type(exc).__name__)
 
 
 @app.post("/api/acquire")
