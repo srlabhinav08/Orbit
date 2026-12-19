@@ -130,15 +130,16 @@ def save_records(records):
             json.dumps(r.get("payload",{}),ensure_ascii=False,default=str), now))
     with connect() as db:
         if DATABASE_URL:
-            db.executemany("""INSERT INTO records
-              (dataset,symbol,observation_date,record_key,source,source_group,
-               quality_status,quality_flags,licence_reference,payload,updated_at)
-              VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s)
-              ON CONFLICT(dataset,symbol,record_key,source) DO UPDATE SET
-              observation_date=excluded.observation_date,source_group=excluded.source_group,
-              quality_status=excluded.quality_status,quality_flags=excluded.quality_flags,
-              licence_reference=excluded.licence_reference,payload=excluded.payload,
-              updated_at=excluded.updated_at""", rows)
+            with db.cursor() as cursor:
+                cursor.executemany("""INSERT INTO records
+                  (dataset,symbol,observation_date,record_key,source,source_group,
+                   quality_status,quality_flags,licence_reference,payload,updated_at)
+                  VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s)
+                  ON CONFLICT(dataset,symbol,record_key,source) DO UPDATE SET
+                  observation_date=excluded.observation_date,source_group=excluded.source_group,
+                  quality_status=excluded.quality_status,quality_flags=excluded.quality_flags,
+                  licence_reference=excluded.licence_reference,payload=excluded.payload,
+                  updated_at=excluded.updated_at""", rows)
         else:
             db.executemany("""INSERT INTO records
               (dataset,symbol,observation_date,record_key,source,source_group,
