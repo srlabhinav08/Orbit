@@ -36,5 +36,11 @@ services:
         value: "false"
       - key: MOSPI_CPI_YEAR
         sync: false
+      - key: MOSPI_CPI_BASE_YEAR
+        value: "2012"
+      - key: MOSPI_CPI_SERIES
+        value: "Current"
+      - key: MOSPI_CPI_STATE_CODE
+        value: "99"
       - key: ORBIT_LLM_BASE_URL
         value: "https://api.openai.com/v1"
