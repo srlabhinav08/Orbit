@@ -26,7 +26,7 @@ class MospiCPIConnector:
         display = store and os.getenv("MOSPI_TENANT_DISPLAY_ALLOWED", "").lower() == "true"
         self.policy = SourcePolicy(
             "mospi_cpi",
-            frozenset({Dataset.DERIVED}),
+            frozenset({Dataset.MACRO_CONTEXT}),
             enabled,
             store,
             derive,
@@ -83,6 +83,7 @@ class MospiCPIConnector:
             DataEnvelope(
                 dataset=dataset,
                 status=DataStatus.AVAILABLE if all_rows else DataStatus.PARTIAL,
+                symbol=None,
                 records=all_rows,
                 warnings=warnings,
                 provenance=[

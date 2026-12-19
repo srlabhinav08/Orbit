@@ -12,6 +12,7 @@ class Dataset(StrEnum):
     OWNERSHIP = "ownership"
     EVENTS = "events"
     DERIVED = "derived"
+    MACRO_CONTEXT = "macro_context"
 
 
 class DataStatus(StrEnum):
