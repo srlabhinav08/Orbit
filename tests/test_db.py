@@ -61,13 +61,18 @@ def test_legacy_sqlite_schema_migrates_without_losing_records(tmp_path, monkeypa
     monkeypatch.setenv("ORBIT_DB_PATH", str(path))
     connection = sqlite3.connect(path)
     connection.execute("""CREATE TABLE records (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id TEXT NOT NULL,
-        dataset TEXT NOT NULL, symbol TEXT, as_of TEXT, payload TEXT NOT NULL,
-        retrieved_at TEXT NOT NULL)""")
+        id INTEGER PRIMARY KEY AUTOINCREMENT, dataset TEXT NOT NULL,
+        symbol TEXT NOT NULL DEFAULT '', observation_date TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL, source_group TEXT NOT NULL DEFAULT '',
+        quality_status TEXT NOT NULL DEFAULT 'unchecked',
+        quality_flags TEXT NOT NULL DEFAULT '[]', licence_reference TEXT NOT NULL DEFAULT '',
+        payload TEXT NOT NULL, updated_at TEXT NOT NULL)""")
     connection.execute(
-        "INSERT INTO records(tenant_id,dataset,symbol,as_of,payload,retrieved_at) VALUES(?,?,?,?,?,?)",
-        ("private", "market_daily", "TCS", "2026-12-18",
-         '{"close": 99.0}', "2026-12-18T00:00:00+00:00")
+        """INSERT INTO records(dataset,symbol,observation_date,source,source_group,
+           quality_status,quality_flags,licence_reference,payload,updated_at)
+           VALUES(?,?,?,?,?,?,?,?,?,?)""",
+        ("market_daily", "TCS", "2026-12-18", "old_source", "legacy",
+         "single_source", "[]", "test", '{"close": 99.0}', "2026-12-18T00:00:00+00:00")
     )
     connection.commit()
     connection.close()
