@@ -1,5 +1,6 @@
 """Single-user SQLite or private PostgreSQL data store with event-safe identities."""
 import json
+import hashlib
 import os
 import sqlite3
 from pathlib import Path
@@ -119,7 +120,7 @@ def save_records(records):
     for r in records:
         observation_date = str(r.get("observation_date", "") or "")
         record_key = str(r.get("record_key") or observation_date or
-                         ("row-" + str(abs(hash(json.dumps(r.get("payload", {}), sort_keys=True, default=str))))))
+                         ("row-" + hashlib.sha256(json.dumps(r.get("payload", {}), sort_keys=True, default=str).encode("utf-8")).hexdigest()[:24]))
         rows.append((
             r.get("dataset",""), r.get("symbol","") or "", observation_date, record_key,
             r.get("source","unknown"), r.get("source_group",""),
