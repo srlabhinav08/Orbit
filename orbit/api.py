@@ -219,44 +219,223 @@ async def import_csv(dataset:str=Form(...),source:str=Form(...),source_url:str=F
         "note":"Imported market prices stay source-labelled and are not inserted into the verified consensus series. Other imported records remain unverified until reviewed."
     }
 
-HTML="""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ORBIT | Private Research</title><style>
-:root{color-scheme:dark;--bg:#080b17;--panel:#111a2a;--line:#2b3852;--ink:#f2efe5;--muted:#a0aec3;--violet:#aa98ff;--gold:#d5be87}
+
+HTML="""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORBIT | Private Research</title>
+<style>
+:root{color-scheme:dark;--bg:#080b17;--panel:#111a2a;--line:#2b3852;--ink:#f2efe5;--muted:#a0aec3;--violet:#aa98ff;--gold:#d5be87;--green:#91d4ac;--red:#f18a8a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 0%,#302a50 0%,var(--bg) 55%);color:var(--ink);font:15px Inter,system-ui,sans-serif}
-main{max-width:1260px;margin:auto;padding:32px 20px}.eyebrow{letter-spacing:.22em;color:var(--gold);font-size:11px}h1{font-size:36px;margin:8px 0}
-.muted{color:var(--muted);line-height:1.55}.panel{background:#111a2aeb;border:1px solid var(--line);border-radius:14px;padding:17px;margin:12px 0}
+main{max-width:1320px;margin:auto;padding:28px 20px}.eyebrow{letter-spacing:.22em;color:var(--gold);font-size:11px}h1{font-size:34px;margin:8px 0}h2{font-size:19px;margin:4px 0 14px}h3{font-size:14px;margin:18px 0 10px}
+.muted{color:var(--muted);line-height:1.55}.small{font-size:12px}.panel{background:#111a2aeb;border:1px solid var(--line);border-radius:14px;padding:17px;margin:12px 0}
 .controls{display:flex;gap:9px;flex-wrap:wrap}.controls input,.controls select{background:#090f1d;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:140px;flex:1}
-button{border:0;background:var(--violet);color:#151124;font-weight:700;border-radius:8px;padding:12px 16px;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
-.status{font-size:12px;color:var(--gold)}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}
-.good{color:#91d4ac}.warn{color:#e7c67d}.bad{color:#f18a8a}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd5e5;font-size:12px;max-height:320px;overflow:auto}
-.small{font-size:12px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}label{display:block;color:var(--muted);font-size:12px;margin:8px 0}
+button{border:0;background:var(--violet);color:#151124;font-weight:700;border-radius:8px;padding:12px 16px;cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+.secondary{background:#202c42;color:var(--ink);border:1px solid var(--line)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px}.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+.metric{background:#0c1424;border:1px solid var(--line);border-radius:10px;padding:13px}.metric .key{font-size:11px;color:var(--muted)}.metric .value{font-size:20px;font-weight:700;margin-top:7px}
+.status{font-size:12px;color:var(--gold)}.good{color:var(--green)}.warn{color:#e7c67d}.bad{color:var(--red)}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd5e5;font-size:12px;max-height:300px;overflow:auto}
+label{display:block;color:var(--muted);font-size:12px;margin:8px 0}.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{display:inline-block;background:#243047;color:#d6dcef;border-radius:99px;padding:4px 8px;font-size:11px}
+svg{width:100%;height:190px;background:#0b1220;border-radius:10px}.tabs{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){main{padding:16px 10px}h1{font-size:27px}.panel{padding:13px}}
 </style></head><body><main>
-<div class="eyebrow">ORBIT / PRIVATE RESEARCH ENGINE</div><h1>Data first. Evidence always.</h1>
-<p class="muted">Single-user workspace · daily market data · independent-source checks · deterministic analysis. No broker login or paid API required.</p>
-<section class="panel"><div class="section-title"><h2>Acquire research inputs</h2><span class="status">DAILY · NSE / BSE</span></div>
-<div class="controls"><input id="symbols" value="TCS, INFY, RELIANCE" placeholder="Ticker symbols, comma separated">
-<select id="exchange"><option value="nse">NSE</option><option value="bse">BSE</option></select>
-<select id="days"><option value="365">1 year</option><option value="1825" selected>5 years</option><option value="3650">10 years</option></select>
-<button id="acquire">Acquire + verify</button><button id="refresh">Refresh dashboard</button></div>
-<p class="muted small">The agent tries TejHQ and Yahoo independently, checks daily OHLC values, and uses a GitHub archive mirror only as a recovery cache. Conflicting dates are quarantined.</p></section>
+<div class="eyebrow">ORBIT / PRIVATE RESEARCH ENGINE</div>
+<h1>Data first. Evidence always.</h1>
+<p class="muted">Single-user workspace · daily prices · source verification · company research · market context. No broker login, no order execution, and no paid data API required.</p>
+
+<section class="panel">
+  <div class="section-title"><h2>1 · Acquire daily stock history</h2><span class="badge">NSE / BSE · END OF DAY</span></div>
+  <div class="controls">
+    <input id="symbols" value="TCS, INFY, RELIANCE" placeholder="Symbols separated by commas">
+    <select id="exchange"><option value="nse">NSE</option><option value="bse">BSE</option></select>
+    <select id="days"><option value="365">1 year</option><option value="1825" selected>5 years</option><option value="3650">10 years</option></select>
+    <button id="acquire">Acquire + verify</button>
+    <button id="syncArchive" class="secondary">Sync free public datasets</button>
+    <button id="refresh" class="secondary">Refresh</button>
+  </div>
+  <p class="muted small">TejHQ and Yahoo are queried separately. Invalid rows are quarantined. OHLC values are reconciled, while a GitHub Yahoo-derived mirror is a fallback only and never a second independent vote.</p>
+  <pre id="acquireResult"></pre>
+</section>
+
+<div class="section-title"><h2>Data inventory</h2><span id="dbBackend" class="status"></span></div>
 <div class="grid" id="sourceCards"></div>
-<section class="panel"><div class="section-title"><h2>Stock analysis</h2><span class="status">RECONCILED INPUTS ONLY</span></div>
-<div class="controls"><input id="analysisSymbol" value="TCS" placeholder="Symbol to analyse"><button id="analyse">Run analysis</button></div><div id="analysis"></div></section>
-<section class="panel"><h2>Saved daily observations</h2><div class="controls"><input id="dataSymbol" value="TCS" placeholder="Symbol"><button id="loadData">Load prices</button></div><div class="tablewrap" id="data"></div></section>
-<section class="panel"><h2>Import a licensed CSV dataset</h2>
-<p class="muted small">Use only data whose individual dataset licence permits personal use. For Government Open Data, check the dataset metadata for GODL-India; third-party material may have different rights.</p>
-<form id="importForm"><div class="controls"><select name="dataset"><option value="market_daily">Daily prices</option><option value="financials">Financial statements</option><option value="ownership">Ownership</option><option value="events">Corporate events</option><option value="macro_context">Macro context</option></select>
-<input name="source" placeholder="Source name" required><input name="licence_reference" placeholder="Licence / terms URL" required><input name="source_url" placeholder="Dataset URL"></div>
-<label>CSV file <input type="file" name="file" accept=".csv" required></label><button type="submit">Import CSV</button></form><pre id="importResult"></pre></section>
-<section class="panel"><h2>Verification and acquisition log</h2><pre id="status">Loading…</pre></section>
-<p class="muted small">Sources: TejHQ personal-use terms, Yahoo Finance personal-use access through yfinance, and a GitHub archive with a personal/non-commercial licence. Raw data is not redistributed. Inputs are not guaranteed accurate or complete. ORBIT does not scrape NSE/BSE websites.</p>
-</main><script>
-async function api(url,options={}){const r=await fetch(url,options);if(!r.ok){throw Error((await r.text()).slice(0,500))}return r.json()}
-function esc(x){return String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-async function refresh(){try{const s=await api("/api/status");document.querySelector("#status").textContent=JSON.stringify(s,null,2);document.querySelector("#sourceCards").innerHTML=(s.counts||[]).map(x=>"<article class='panel'><b>"+esc(x.dataset)+"</b><div class='status'>"+esc(x.quality_status)+"</div><div>"+Number(x.n).toLocaleString()+" records</div></article>").join("")||"<p class='muted'>No records stored yet.</p>"}catch(e){document.querySelector("#status").textContent=e.message}}
-document.querySelector("#acquire").onclick=async()=>{const b=document.querySelector("#acquire");b.disabled=true;b.textContent="Acquiring…";try{const data=await api("/api/acquire",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({symbols:document.querySelector("#symbols").value.split(",").map(x=>x.trim()).filter(Boolean),exchange:document.querySelector("#exchange").value,lookback_days:Number(document.querySelector("#days").value)})});document.querySelector("#status").textContent=JSON.stringify(data,null,2);await refresh()}catch(e){alert(e.message)}finally{b.disabled=false;b.textContent="Acquire + verify"}};
+
+<section class="panel">
+  <div class="section-title"><h2>2 · Research a company</h2><span class="badge">DESCRIPTIVE ANALYSIS</span></div>
+  <div class="controls"><input id="analysisSymbol" value="TCS" placeholder="NSE/BSE ticker"><button id="analyse">Run analysis</button></div>
+  <div id="analysis"><p class="muted">Acquire data for a symbol, then run its research report here.</p></div>
+</section>
+
+<section class="panel">
+  <h2>3 · Browse stored datasets</h2>
+  <div class="controls">
+    <select id="dataset">
+      <option value="market_daily">Daily stock prices</option>
+      <option value="financials">Financial statements</option>
+      <option value="ownership">Ownership / shareholding</option>
+      <option value="events">Corporate actions</option>
+      <option value="instruments">Company directory</option>
+      <option value="index_daily">Index history</option>
+      <option value="index_catalog">Index catalogue</option>
+      <option value="institutional_flows">Daily FII / DII flows</option>
+      <option value="derivatives_positioning">FII derivatives positioning</option>
+      <option value="foreign_flows">Monthly FPI flows</option>
+      <option value="macro_daily">Daily macro indicators</option>
+      <option value="macro_policy">RBI policy history</option>
+      <option value="macro_inflation">CPI inflation history</option>
+      <option value="macro_context">World Bank macro context</option>
+    </select>
+    <input id="dataSymbol" value="TCS" placeholder="Symbol (blank for all)">
+    <input id="dataSource" placeholder="Source filter (optional)">
+    <button id="loadData">Load records</button>
+  </div>
+  <div class="tablewrap" id="data"></div>
+</section>
+
+<section class="panel">
+  <h2>4 · Import a licensed CSV</h2>
+  <p class="muted small">Daily prices, financial statements, shareholding, corporate events and macro observations can be imported. Every import records its source and licence reference. Imported prices remain source-labelled and do not enter the verified consensus series automatically.</p>
+  <form id="importForm">
+    <div class="controls">
+      <select name="dataset">
+        <option value="financials">Financial statements</option>
+        <option value="ownership">Ownership</option>
+        <option value="events">Corporate events</option>
+        <option value="macro_context">Macro context</option>
+        <option value="market_daily">Daily prices (raw import)</option>
+      </select>
+      <input name="source" placeholder="Source name" required>
+      <input name="licence_reference" placeholder="Licence / terms URL" required>
+      <input name="source_url" placeholder="Dataset URL">
+    </div>
+    <label>CSV file <input type="file" name="file" accept=".csv" required></label>
+    <button type="submit">Import CSV</button>
+  </form>
+  <pre id="importResult"></pre>
+</section>
+
+<section class="panel">
+  <h2>5 · Source health and acquisition history</h2>
+  <pre id="status">Loading…</pre>
+</section>
+
+<p class="muted small">TejHQ terms permit personal-use research but TejHQ does not hold NSE/BSE exchange licences. Yahoo Finance access through yfinance is unofficial and intended for personal use. The GitHub archive has a personal/non-commercial research licence and some data is Yahoo-derived. It is not exchange-authorised. ORBIT does not scrape NSE/BSE websites. Inputs can be missing, delayed or revised. No forecasts, buy/sell recommendations or trade execution.</p>
+</main>
+<script>
+async function api(url,options={}){const response=await fetch(url,options);if(!response.ok)throw Error((await response.text()).slice(0,600));return response.json()}
+function esc(value){return String(value??"").replace(/[&<>"]/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]})}
+function fmt(value,digits=2){if(value===null||value===undefined||!Number.isFinite(Number(value)))return "—";return Number(value).toLocaleString(undefined,{maximumFractionDigits:digits})}
+function metricCard(name,value){return "<div class='metric'><div class='key'>"+esc(name.replaceAll("_"," "))+"</div><div class='value'>"+esc(fmt(value))+"</div></div>"}
+function drawChart(points){
+  if(!points||points.length<2)return "<p class='muted small'>Not enough reconciled daily history to draw a price chart.</p>";
+  const values=points.map(function(p){return Number(p.adjusted_close??p.close)}).filter(Number.isFinite);
+  if(values.length<2)return "";
+  const low=Math.min.apply(null,values),high=Math.max.apply(null,values),span=high-low||1;
+  const coords=values.map(function(v,i){const x=12+i*876/(values.length-1);const y=174-(v-low)*154/span;return x.toFixed(1)+","+y.toFixed(1)}).join(" ");
+  const svg="<svg viewBox='0 0 900 190' role='img' aria-label='Daily stock price history'><polyline fill='none' stroke='#aa98ff' stroke-width='2.5' points='"+coords+"'/></svg>";
+  return svg+"<p class='muted small'>"+esc(points[0].date)+" → "+esc(points[points.length-1].date)+" · "+values.length+" sessions. Adjusted close is used where provided.</p>";
+}
+async function refresh(){
+  try{
+    const status=await api("/api/status");
+    document.querySelector("#status").textContent=JSON.stringify(status,null,2);
+    document.querySelector("#dbBackend").textContent="Storage: "+status.database_backend;
+    const counts=status.counts||[];
+    document.querySelector("#sourceCards").innerHTML=counts.map(function(row){
+      return "<article class='metric'><div class='key'>"+esc(row.dataset)+" · "+esc(row.quality_status)+"</div><div class='value'>"+Number(row.n).toLocaleString()+"</div></article>";
+    }).join("")||"<p class='muted'>No data stored yet. Acquire stock history or sync the public datasets.</p>";
+  }catch(error){document.querySelector("#status").textContent=error.message}
+}
+document.querySelector("#acquire").onclick=async function(){
+  const button=this;button.disabled=true;button.textContent="Acquiring…";
+  try{
+    const result=await api("/api/acquire",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
+      symbols:document.querySelector("#symbols").value.split(",").map(function(x){return x.trim()}).filter(Boolean),
+      exchange:document.querySelector("#exchange").value,
+      lookback_days:Number(document.querySelector("#days").value),
+      datasets:["market_daily","financials","events","instruments"]
+    })});
+    document.querySelector("#acquireResult").textContent=JSON.stringify(result,null,2);
+    await refresh();
+  }catch(error){document.querySelector("#acquireResult").textContent=error.message}
+  finally{button.disabled=false;button.textContent="Acquire + verify"}
+};
+document.querySelector("#syncArchive").onclick=async function(){
+  const button=this;button.disabled=true;button.textContent="Syncing…";
+  try{
+    const result=await api("/api/sync-public",{method:"POST"});
+    document.querySelector("#acquireResult").textContent=JSON.stringify(result,null,2);
+    await refresh();
+  }catch(error){document.querySelector("#acquireResult").textContent=error.message}
+  finally{button.disabled=false;button.textContent="Sync free public datasets"}
+};
 document.querySelector("#refresh").onclick=refresh;
-document.querySelector("#analyse").onclick=async()=>{try{const s=document.querySelector("#analysisSymbol").value.trim().toUpperCase();const x=await api("/api/analysis/"+encodeURIComponent(s));let cards="";for(const entry of Object.entries(x.metrics||{})){const k=entry[0],v=entry[1];cards+="<article class='panel'><div class='muted'>"+esc(k)+"</div><b>"+(v===null?"—":Number(v).toFixed(2))+"</b></article>"}let flags=(x.quality_flags||[]).map(v=>"<li class='warn'>"+esc(v)+"</li>").join("")||"<li class='good'>No quality warnings on reconciled records.</li>";document.querySelector("#analysis").innerHTML="<p class='muted'>Last session: "+esc(x.last_session)+" · "+x.market_rows+" consensus observations · "+x.financial_periods+" financial periods</p><div class='grid'>"+cards+"</div><h3>Quality flags</h3><ul>"+flags+"</ul><pre>"+esc(JSON.stringify(x.findings,null,2))+"</pre>"}catch(e){alert(e.message)}};
-document.querySelector("#loadData").onclick=async()=>{try{const s=document.querySelector("#dataSymbol").value.trim().toUpperCase();const rows=await api("/api/data?dataset=market_daily&symbol="+encodeURIComponent(s)+"&limit=2000");const data=rows.filter(r=>r.source==="ORBIT_CONSENSUS");let html="<table><thead><tr><th>Date</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th><th>Verification</th></tr></thead><tbody>";for(const r of data.slice(0,120)){const p=r.payload;html+="<tr><td>"+esc(p.session_date)+"</td><td>"+esc(p.open)+"</td><td>"+esc(p.high)+"</td><td>"+esc(p.low)+"</td><td>"+esc(p.close)+"</td><td>"+esc(p.volume)+"</td><td class='"+(r.quality_status==="cross_verified"?"good":"warn")+"'>"+esc(r.quality_status)+"</td></tr>"}html+="</tbody></table><p class='muted'>"+data.length+" consensus rows; newest first in storage.</p>";document.querySelector("#data").innerHTML=html}catch(e){alert(e.message)}};
-document.querySelector("#importForm").onsubmit=async ev=>{ev.preventDefault();try{const result=await api("/api/import-csv",{method:"POST",body:new FormData(ev.target)});document.querySelector("#importResult").textContent=JSON.stringify(result,null,2);await refresh()}catch(e){document.querySelector("#importResult").textContent=e.message}};
+document.querySelector("#analyse").onclick=async function(){
+  const button=this;button.disabled=true;button.textContent="Analysing…";
+  try{
+    const symbol=document.querySelector("#analysisSymbol").value.trim().toUpperCase();
+    const report=await api("/api/analysis/"+encodeURIComponent(symbol));
+    let cards="";
+    Object.entries(report.metrics||{}).forEach(function(entry){cards+=metricCard(entry[0],entry[1])});
+    const flags=(report.quality_flags||[]).map(function(flag){return "<li class='warn'>"+esc(flag)+"</li>"}).join("")||"<li class='good'>No stored price-quality warnings.</li>";
+    const financial=(report.financial_findings||[]).map(function(item){return metricCard(item.metric,item.value)}).join("")||"<p class='muted'>No financial statements currently stored. Yahoo statements may be missing; CSV import is available.</p>";
+    const ownership=(report.ownership_changes_percentage_points||{});
+    let ownerCards="";
+    Object.entries(ownership).forEach(function(entry){ownerCards+=metricCard(entry[0]+" change (percentage points)",entry[1])});
+    if(!ownerCards)ownerCards="<p class='muted'>Ownership changes require at least two imported quarterly shareholding snapshots.</p>";
+    const events=(report.recent_events||[]).map(function(item){
+      return "<tr><td>"+esc(item.event_date)+"</td><td>"+esc(item.event_type)+"</td><td>"+esc(item.title||item.purpose)+"</td></tr>";
+    }).join("");
+    const contexts=report.market_context||{};
+    const contextCards=Object.entries(contexts).map(function(entry){
+      return "<div class='metric'><b>"+esc(entry[0].replaceAll("_"," "))+"</b><pre>"+esc(JSON.stringify(entry[1],null,2))+"</pre></div>";
+    }).join("");
+    document.querySelector("#analysis").innerHTML=
+      "<p class='muted'>"+esc(report.company.company_name||report.symbol)+" · "+esc(report.company.sector||"Sector not available")+
+      " · last session "+esc(report.last_session||"—")+" · "+report.market_rows+" consensus observations</p>"+
+      "<h3>Daily price history</h3>"+drawChart(report.price_history)+
+      "<h3>Market metrics</h3><div class='grid'>"+cards+"</div>"+
+      "<h3>Financial observations</h3><div class='grid'>"+financial+"</div>"+
+      "<p class='muted small'>Latest vendor statement period: "+esc(report.latest_financial_period?.period_end||"—")+
+      " · basis: "+esc(report.latest_financial_period?.statement_basis||"not specified")+"</p>"+
+      "<h3>Ownership changes</h3><div class='grid'>"+ownerCards+"</div>"+
+      "<h3>Data quality</h3><ul>"+flags+"</ul>"+
+      "<p class='muted small'>Provider row counts: "+esc(JSON.stringify(report.verification_counts))+
+      " · source coverage: "+esc(JSON.stringify(report.provider_coverage))+"</p>"+
+      "<h3>Recent company events</h3><div class='tablewrap'><table><thead><tr><th>Date</th><th>Type</th><th>Description</th></tr></thead><tbody>"+events+"</tbody></table></div>"+
+      "<h3>Macro and institutional context</h3><div class='columns'>"+contextCards+"</div>"+
+      "<p class='muted small'>"+esc(report.analysis_scope)+"</p>";
+  }catch(error){document.querySelector("#analysis").textContent=error.message}
+  finally{button.disabled=false;button.textContent="Run analysis"}
+};
+document.querySelector("#loadData").onclick=async function(){
+  const button=this;button.disabled=true;
+  try{
+    const params=new URLSearchParams({dataset:document.querySelector("#dataset").value,limit:"500"});
+    const symbol=document.querySelector("#dataSymbol").value.trim();
+    const source=document.querySelector("#dataSource").value.trim();
+    if(symbol)params.set("symbol",symbol);
+    if(source)params.set("source",source);
+    const records=await api("/api/data?"+params.toString());
+    if(!records.length){document.querySelector("#data").innerHTML="<p class='muted'>No records for this selection.</p>";return}
+    let html="<table><thead><tr><th>Date</th><th>Symbol</th><th>Source</th><th>Status</th><th>Record</th></tr></thead><tbody>";
+    records.slice(0,250).forEach(function(row){
+      html+="<tr><td>"+esc(row.observation_date||"—")+"</td><td>"+esc(row.symbol)+"</td><td>"+esc(row.source)+
+      "</td><td class='"+(row.quality_status==="cross_verified"?"good":"warn")+"'>"+esc(row.quality_status)+
+      "</td><td><details><summary>View fields</summary><pre>"+esc(JSON.stringify(row.payload,null,2))+"</pre></details></td></tr>";
+    });
+    html+="</tbody></table><p class='muted small'>Showing "+Math.min(records.length,250)+" of "+records.length+" returned records.</p>";
+    document.querySelector("#data").innerHTML=html;
+  }catch(error){document.querySelector("#data").textContent=error.message}
+  finally{button.disabled=false}
+};
+document.querySelector("#importForm").onsubmit=async function(event){
+  event.preventDefault();
+  try{
+    const result=await api("/api/import-csv",{method:"POST",body:new FormData(event.target)});
+    document.querySelector("#importResult").textContent=JSON.stringify(result,null,2);
+    await refresh();
+  }catch(error){document.querySelector("#importResult").textContent=error.message}
+};
 refresh();
 </script></body></html>"""
