@@ -2,18 +2,16 @@
 
 Open-source financial intelligence and stock research platform.
 
-## Data service foundation
+## ORBIT Data Intelligence Service
 
-This repository now contains the initial ORBIT Data Intelligence Service. It is designed for daily-frequency, short-term research (not intraday trading) and preserves a tenant-aware request contract.
+The repository contains a FastAPI service and browser dashboard for daily-frequency research (days to months, not intraday). It supports six dataset families:
 
-### Six dataset families
-
-1. Instrument/company directory
-2. Daily market data (OHLCV, traded value, delivery)
-3. Quarterly/annual financial statements
+1. Company/instrument directory
+2. Daily market data: OHLCV, traded value, delivery quantity and percentage
+3. Quarterly and annual financials
 4. Shareholding and pledge data
 5. Corporate events, announcements and filings
-6. Deterministic derived research metrics
+6. Deterministic derived metrics
 
 ### Run locally
 
@@ -21,22 +19,38 @@ This repository now contains the initial ORBIT Data Intelligence Service. It is 
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
-pip install -e .
+pip install -e ".[dev]"
 uvicorn orbit_data.api:app --reload
+pytest -q
 ```
 
-Open http://127.0.0.1:8000. API health: /health. Dataset request: POST /v1/acquire.
+Open http://127.0.0.1:8000. Health endpoint: /health. API docs: /docs.
 
-### Important data-access boundary
+### Data access and tenant separation
 
-A software-library licence is not a market-data licence. NSE's published website terms restrict automated collection, and its market-data policy requires the relevant agreements for applicable market-data use, including storage and onward display. Therefore this service deliberately has no unauthorised NSE website scraper enabled. Add a connector only after documenting source authorisation, permitted retention, derived use and tenant display/redistribution rights in its SourcePolicy.
+- Configure `ORBIT_TENANT_KEYS` as a JSON object mapping unique API keys to tenant IDs, for example `{"key-for-tenant-a":"tenant-a","key-for-tenant-b":"tenant-b"}`. Store it as a server secret, never in Git.
+- `POST /v1/acquire` requests datasets for the authenticated tenant.
+- `POST /v1/import` accepts validated JSON records from user-provided or licensed files.
+- `GET /v1/data` returns only the authenticated tenant's stored records.
+- Use `DATABASE_URL` for PostgreSQL persistence. SQLite is the local-development fallback.
+- Configure `ORBIT_FEED_URL`, `ORBIT_FEED_TOKEN` and set `ORBIT_FEED_AUTHORISED=true` only for a provider contract that explicitly permits storage, derived use and display to the relevant tenant.
+- The optional LLM planner uses an OpenAI-compatible Chat Completions endpoint when `ORBIT_LLM_API_KEY` is configured. It can select only connectors already approved by the source-policy registry. Without a key, a deterministic planner is used.
+- The MoSPI CPI connector requires `MOSPI_ENABLED=true`, a valid `MOSPI_ACCESS_TOKEN`, and `MOSPI_CPI_YEAR`.
 
-Public macroeconomic datasets and licensed vendor feeds can be added as separate connectors. The retrieval orchestrator is bounded: an LLM planner may eventually choose among eligible connectors, but cannot change their permissions or execute arbitrary URLs/code.
+### Data rights
 
-### Current implementation status
+A package's open-source licence is not a market-data licence. NSE website terms restrict automated collection; the exchange data policy governs applicable storage, derived use and onward display. This service does not scrape NSE/BSE websites. Use a licensed feed or import files you are authorised to use. Do not enable a connector until the source's rights for each tenant and intended use have been verified.
 
-- Implemented: canonical Pydantic data classes, dataset taxonomy, permission-gated connector registry, daily-frequency retrieval orchestration contract, deterministic price-feature calculations, FastAPI endpoints and a six-panel dashboard.
-- Not yet implemented: live connectors, persistent database/object store, authentication/tenant identity enforcement, LLM provider integration, full filing/XBRL parsers, integration into a pre-existing ORBIT frontend (the repository previously contained only README/LICENSE/.gitignore).
-- No market values are mocked or represented as live data. Unconfigured sources return an explicit status.
+The public GitHub libraries previously reviewed are useful as code references and parser candidates, but they are not automatically authorised data feeds. In particular, scraping restrictions and parser limitations mean they must not be blindly activated as production connectors.
 
-Before production, add authentication and obtain tenant identity from verified credentials; the demo tenant field is not an authentication mechanism.
+### Hosting
+
+A Render Blueprint is included in `render.yaml`. Use the Deploy to Render button in the repository README or create a Blueprint from the repository. Render requires you to connect your GitHub account, review the Blueprint, and approve deployment. Set secrets during deployment. For persistent hosted data, provide a PostgreSQL `DATABASE_URL`; the free web-service filesystem should not be treated as durable storage.
+
+### Status and limitations
+
+Implemented in this repository: tenant-key authentication, six dataset contracts, source-policy registry, bounded retrieval agent with optional LLM planning, generic contracted JSON feed, MoSPI CPI connector, validated data import API, tenant-scoped SQLite/PostgreSQL storage, deterministic daily price features, dashboard, deployment blueprint and CI tests.
+
+Not supplied automatically: a market-data licence, provider API credentials, a database service, or an LLM API key. No live NSE/BSE market data is fabricated or scraped. Market/financial/ownership/event datasets remain unpopulated until an authorised provider is configured or the tenant imports authorised data. The LLM planner is inactive until its server-side key is configured.
+
+The current hosted blueprint uses the free web tier; durable multi-user storage requires a separately provisioned PostgreSQL database. A free hosting tier may sleep when idle and is not a production availability guarantee.
