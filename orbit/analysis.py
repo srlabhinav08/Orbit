@@ -2,7 +2,7 @@
 from collections import defaultdict
 from datetime import date, datetime, timezone
 import math
-from statistics import mean, stdev
+from statistics import mean, median, stdev
 
 from .db import get_records
 
@@ -233,7 +233,65 @@ def analyse(symbol):
     forex = _latest_payload("macro_daily", "INDIA", "indian_market_archive:forex")
     cpi = _latest_payload("macro_inflation", "INDIA", "indian_market_archive:cpi")
     policy = _latest_payload("macro_policy", "INDIA", "indian_market_archive:rbi_policy")
-    world_bank = get_records("macro_context", "INDIA", limit=100)
+    world_bank_rows = get_records("macro_context", "INDIA", limit=5000)
+    world_bank_by_indicator = {}
+    for item in world_bank_rows:
+        payload = item["payload"]
+        code = str(payload.get("indicator_code") or payload.get("indicator") or "")
+        year = int(payload.get("year") or 0)
+        previous = world_bank_by_indicator.get(code)
+        if code and (previous is None or year > int(previous.get("year") or 0)):
+            world_bank_by_indicator[code] = payload
+    world_bank_latest = list(world_bank_by_indicator.values())
+
+    sector = instrument.get("sector")
+    sector_peer_returns = []
+    sector_peer_count = 0
+    if sector:
+        all_instruments = get_records("instruments", limit=50000)
+        peer_symbols = set()
+        for item in all_instruments:
+            peer = item["payload"]
+            peer_symbol = str(peer.get("symbol") or item.get("symbol") or "").upper()
+            peer_sector = str(peer.get("sector") or "").casefold()
+            if peer_symbol and peer_symbol != symbol and peer_sector == str(sector).casefold():
+                peer_symbols.add(peer_symbol)
+        if peer_symbols:
+            all_market = get_records("market_daily", limit=50000, source="ORBIT_CONSENSUS")
+            grouped_peers = defaultdict(list)
+            for item in all_market:
+                peer_symbol = str(item.get("symbol") or "").upper()
+                if peer_symbol in peer_symbols:
+                    grouped_peers[peer_symbol].append(item["payload"])
+            for peer_symbol, peer_rows in grouped_peers.items():
+                peer_metrics, _ = _technical_metrics(peer_rows)
+                peer_return = peer_metrics.get("return_3m_pct")
+                if peer_return is not None:
+                    sector_peer_returns.append(float(peer_return))
+        sector_peer_count = len(sector_peer_returns)
+    sector_comparison = {
+        "sector": sector,
+        "peer_histories_available": sector_peer_count,
+        "peer_median_3m_pct": round(median(sector_peer_returns), 4) if sector_peer_count >= 5 else None,
+        "company_relative_3m_percentage_points": (
+            round(float(metrics["return_3m_pct"]) - median(sector_peer_returns), 4)
+            if sector_peer_count >= 5 and metrics.get("return_3m_pct") is not None else None
+        ),
+        "minimum_peer_histories_required": 5,
+    }
+    if sector_comparison["peer_median_3m_pct"] is not None:
+        findings.append({
+            "metric": "sector_peer_median_3m_pct",
+            "value": sector_comparison["peer_median_3m_pct"],
+            "unit": "percent",
+            "basis": str(sector_peer_count) + " stored same-sector company histories",
+        })
+        findings.append({
+            "metric": "relative_3m_vs_sector_median_pp",
+            "value": sector_comparison["company_relative_3m_percentage_points"],
+            "unit": "percentage_points",
+            "basis": str(sector_peer_count) + " stored same-sector company histories",
+        })
 
     recent_prices = [
         {"date": item.get("session_date"), "close": item.get("close"),
@@ -279,8 +337,10 @@ def analyse(symbol):
             "forex": forex,
             "cpi": cpi,
             "rbi_policy": policy,
-            "world_bank_observations": len(world_bank),
+            "world_bank_observations": len(world_bank_rows),
+            "world_bank_latest_by_indicator": world_bank_latest,
         },
+        "sector_comparison": sector_comparison,
         "source_as_of": source_as_of,
         "price_history": recent_prices,
         "analysis_scope": "Descriptive research only. No forecasts, buy/sell signals or trade execution.",
