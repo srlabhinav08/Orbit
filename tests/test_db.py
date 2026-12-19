@@ -1,3 +1,5 @@
+import sqlite3
+
 from orbit import db
 
 
@@ -25,6 +27,23 @@ def test_sqlite_record_roundtrip_and_upsert(tmp_path, monkeypatch):
     assert rows[0]["quality_flags"] == ["not_cross_verified"]
 
 
+def test_same_day_corporate_events_are_not_overwritten(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "DATABASE_URL", "")
+    monkeypatch.setenv("ORBIT_DB_PATH", str(tmp_path / "orbit.sqlite3"))
+    db.init_db()
+    base = {
+        "dataset": "events", "symbol": "TCS", "observation_date": "2026-12-18",
+        "source": "archive", "source_group": "test",
+        "quality_status": "archive_single_source", "quality_flags": [],
+        "licence_reference": "test", "payload": {},
+    }
+    first = {**base, "record_key": "event-dividend", "payload": {"type": "dividend"}}
+    second = {**base, "record_key": "event-meeting", "payload": {"type": "meeting"}}
+    assert db.save_records([first, second]) == 2
+    rows = db.get_records("events", "TCS", 10)
+    assert len(rows) == 2
+
+
 def test_run_history_roundtrip(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DATABASE_URL", "")
     monkeypatch.setenv("ORBIT_DB_PATH", str(tmp_path / "orbit.sqlite3"))
@@ -34,3 +53,26 @@ def test_run_history_roundtrip(tmp_path, monkeypatch):
     assert result["database_backend"] == "sqlite"
     assert result["recent_runs"][0]["symbols"] == ["TCS"]
     assert result["recent_runs"][0]["summary"]["records_written"] == 5
+
+
+def test_legacy_sqlite_schema_migrates_without_losing_records(tmp_path, monkeypatch):
+    path = tmp_path / "legacy.sqlite3"
+    monkeypatch.setattr(db, "DATABASE_URL", "")
+    monkeypatch.setenv("ORBIT_DB_PATH", str(path))
+    connection = sqlite3.connect(path)
+    connection.execute("""CREATE TABLE records (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id TEXT NOT NULL,
+        dataset TEXT NOT NULL, symbol TEXT, as_of TEXT, payload TEXT NOT NULL,
+        retrieved_at TEXT NOT NULL)""")
+    connection.execute(
+        "INSERT INTO records(tenant_id,dataset,symbol,as_of,payload,retrieved_at) VALUES(?,?,?,?,?,?)",
+        ("private", "market_daily", "TCS", "2026-12-18",
+         '{"close": 99.0}', "2026-12-18T00:00:00+00:00")
+    )
+    connection.commit()
+    connection.close()
+    db.init_db()
+    rows = db.get_records("market_daily", "TCS", 10)
+    assert len(rows) == 1
+    assert rows[0]["payload"]["close"] == 99.0
+    assert rows[0]["record_key"] == "2026-12-18"
