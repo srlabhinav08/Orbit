@@ -6,6 +6,7 @@ import re
 import json
 import hashlib
 import secrets
+import logging
 from fastapi import FastAPI, Depends, HTTPException, Query, UploadFile, File, Form
 from fastapi.responses import HTMLResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -86,6 +87,7 @@ async def sync_public(force: bool = Query(False), user: str = Depends(require_ow
     try:
         return await sync_public_archive(force=force)
     except Exception as exc:
+        logging.exception("ORBIT public dataset sync failed")
         raise HTTPException(502, "Public dataset sync failed safely: " + type(exc).__name__)
 
 
@@ -99,6 +101,7 @@ async def acquire(body:AcquireRequest,user:str=Depends(require_owner)):
     try:
         return await agent.acquire(symbols,body.exchange.lower(),body.lookback_days,body.datasets)
     except Exception as exc:
+        logging.exception("ORBIT acquisition agent failed")
         raise HTTPException(502,"Acquisition agent failed safely: "+type(exc).__name__)
 
 
