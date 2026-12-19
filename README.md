@@ -37,7 +37,7 @@ Open http://127.0.0.1:8000. Health endpoint: /health. API docs: /docs.
 - Use `DATABASE_URL` for PostgreSQL persistence. SQLite is the local-development fallback.
 - Configure `ORBIT_FEED_URL`, `ORBIT_FEED_TOKEN` and set `ORBIT_FEED_AUTHORISED=true` only for a provider contract that explicitly permits storage, derived use and display to the relevant tenant.
 - The optional LLM planner uses an OpenAI-compatible Chat Completions endpoint when `ORBIT_LLM_API_KEY` is configured. It can select only connectors already approved by the source-policy registry. Without a key, a deterministic planner is used.
-- The MoSPI CPI connector requires `MOSPI_ENABLED=true`, a valid `MOSPI_ACCESS_TOKEN`, and `MOSPI_CPI_YEAR`.
+- The MoSPI CPI connector uses the current official `/api/cpi/getCPIIndex` endpoint and requires `MOSPI_ENABLED=true`, a valid short-lived `MOSPI_ACCESS_TOKEN`, and `MOSPI_CPI_YEAR`. Optional query settings are `MOSPI_CPI_BASE_YEAR` (default `2012`), `MOSPI_CPI_SERIES` (default `Current`) and `MOSPI_CPI_STATE_CODE` (default `99`, All India). The CPI API token is time-limited; refresh it through MoSPI's documented login flow when it expires.
 
 ### Data rights
 
