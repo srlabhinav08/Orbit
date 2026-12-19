@@ -1,4 +1,4 @@
-name: tests
+name: ORBIT tests
 on:
   push:
     branches: [main]
@@ -13,6 +13,6 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -e ".[dev]"
-      - run: python -m compileall -q orbit_data
-      - run: python -c "from orbit_data.api import app; print(app.title)"
+      - run: python -m compileall -q orbit
+      - run: python -c "from orbit.api import app; print(app.title)"
       - run: pytest -q

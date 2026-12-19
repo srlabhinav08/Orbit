@@ -1,66 +1,86 @@
-# ORBIT
+# ORBIT — Private Research
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/srlabhinav08/Orbit)
+ORBIT is rebuilt as a single-user, private, cloud-hostable research workspace. It is not a broker terminal, does not place orders, and does not require a paid market-data subscription.
 
-Open-source financial intelligence and stock research platform.
+## What it imports
 
-## ORBIT Data Intelligence Service
+| Source | Free access used | Data families | Important limitation |
+|---|---|---|---|
+| TejHQ API + Python SDK | Keyless; optional free key | Daily NSE/BSE OHLCV, corporate actions; delivery with free key | Personal-use terms; no exchange licence, and exchange terms apply independently |
+| Yahoo Finance through yfinance | No API key | Daily prices, quarterly financial statement aggregates, dividends/splits, company metadata | Unofficial community wrapper; Yahoo API intended for personal use; rate limits and missing fields occur |
+| GitHub Indian-market archive | Public raw Parquet files | Historical NSE/BSE daily prices | Personal/non-commercial licence; update scripts use yfinance, so it is a Yahoo-derived fallback, not an independent verifier |
+| World Bank WDI | Public API, no key | India macroeconomic context | Annual country-level series; not stock-specific |
+| Government Open Data CSV import | Download/API where dataset permits | Financial, ownership, event and macro files, depending on dataset | Check each dataset's licence metadata; GODL-India only applies where the dataset is actually marked with it |
 
-The repository contains a FastAPI service and browser dashboard for daily-frequency research (days to months, not intraday). It supports the six stock-data families plus a separate macroeconomic context feed:
+No Groww or Zerodha market-data subscription is required. Their free broker API tiers do not provide the historical market-data service ORBIT needs, so they are not in the acquisition path.
 
-1. Company/instrument directory
-2. Daily market data: OHLCV, traded value, delivery quantity and percentage
-3. Quarterly and annual financials
-4. Shareholding and pledge data
-5. Corporate events, announcements and filings
-6. Deterministic derived metrics
-7. India macroeconomic context (World Bank WDI)
+## How the no-cost retrieval agent works
 
-### Run locally
+1. Requests daily rows from TejHQ and Yahoo independently.
+2. Normalises both sources into a common OHLCV schema.
+3. Rejects invalid dates, non-positive closes, missing OHLC values, impossible high/low ranges, negative volume and non-integer share volume.
+4. Compares same-session closing prices. A difference within 1% is labelled cross_verified; a larger difference is labelled conflict and that date is excluded from the consensus series.
+5. If only one independent source succeeds, rows are labelled single_source. They remain usable for exploratory analysis, but the dashboard marks them as not cross-verified.
+6. Only ORBIT_CONSENSUS rows feed analysis. Source-specific records, conflicts and invalid rows remain visible for audit.
+7. The GitHub archive is attempted only when both primary retrievals fail. Because that archive is updated using yfinance, it is never counted as an independent vote.
 
-Create a Python virtual environment, then run:
+This is an automated retrieval and verification agent, not a paid hosted LLM. Its source selection, fallback, retry behaviour and data checks run locally in the service. It does not fabricate data to fill gaps.
 
+## Analysis currently displayed
+
+- 1-, 3-, 6- and 12-month price returns
+- 20- and 60-session annualised volatility
+- 1-year maximum drawdown
+- Current volume versus the preceding 20-session average
+- Latest delivery percentage when the free TejHQ key endpoint supplies it
+- Quarterly revenue, operating margin, net margin and year-over-year revenue change where Yahoo provides the values
+- Data freshness, provider disagreement, invalid observations and source coverage
+
+Yahoo financial statement figures are vendor aggregates, not a replacement for reading the company's filed financial statements. Cross-check important figures against official company filings. Ownership/shareholding does not have a verified free automatic connector in this release; import a licensed CSV instead.
+
+## CSV data entry
+
+The dashboard accepts CSV files for these dataset families:
+- market_daily: symbol, session_date, open, high, low, close, volume
+- financials: symbol, period_end, period_type, revenue, operating_profit, net_profit, total_debt, operating_cash_flow
+- ownership: symbol, quarter_end, promoter_pct, fpi_pct, dii_pct, public_pct, pledged_promoter_pct
+- events: symbol, event_date, event_type, title
+- macro_context: columns defined by the particular source
+
+The uploader records the source name and licence URL supplied with the file. It does not certify the licence on your behalf. For Government of India OGD downloads, check the individual dataset's licence metadata; GODL-India allows reuse of shareable datasets with attribution, but third-party material can have separate rights.
+
+## Data-rights boundaries
+
+- TejHQ states that its terms allow personal research, personal storage, private dashboards and derived calculations without charge. It also explicitly states that it has no NSE/BSE data licence and cannot grant exchange rights; exchange terms apply independently. Data is supplied without an accuracy warranty.
+- The yfinance project says it is not affiliated with Yahoo and that the Yahoo Finance API is intended for personal use. Its code licence is not a licence for Yahoo's underlying data.
+- The GitHub fallback archive uses a non-commercial/personal research licence. Its stock archive is updated through yfinance and is not an independent data source.
+- India OGD datasets marked GODL-India may be reused under that licence with attribution; do not assume every file linked from the portal is GODL.
+- ORBIT does not scrape NSE/BSE websites or reverse-engineer undocumented endpoints. Open-source scraper code does not create data rights.
+
+This configuration is for one person's private, non-commercial research only. It must not be exposed as a public feed, used to redistribute raw market data, or repurposed into a multi-user service without checking the relevant source and exchange rights. Source terms can change; ORBIT records a source reference for each import.
+
+## Run locally
+
+    python -m venv .venv
+    # Windows: .venv\Scripts\activate
+    # macOS/Linux: source .venv/bin/activate
     pip install -e ".[dev]"
-    uvicorn orbit_data.api:app --reload
+    uvicorn orbit.api:app --reload
+
+Open http://127.0.0.1:8000. The default username is owner; set ORBIT_PASSWORD before opening the app. Set ORBIT_USERNAME to change the username. Use a long, unique password.
+
+Optional free TejHQ key: set TEJHQ_API_KEY to unlock delivery quantity and delivery percentage endpoints. A key is not required for daily OHLCV or corporate actions.
+
+## Database and deployment
+
+SQLite is stored at data/orbit.sqlite3 by default. Change the path with ORBIT_DB_PATH. Keep a private backup of the database and do not commit it to this public Git repository.
+
+The included Render Blueprint keeps the existing service name and changes its start command to orbit.api:app. Set ORBIT_USERNAME and ORBIT_PASSWORD in Render; TEJHQ_API_KEY is optional.
+
+Important hosting limitation: Render's free web-service filesystem is ephemeral. This SQLite database can be lost when the service is replaced or its filesystem is reset. A durable cloud database or persistent disk must be separately configured; ORBIT does not pretend that a free ephemeral filesystem is durable storage. Until durable storage is attached, export/back up your private database before redeployments.
+
+## Tests
+
     pytest -q
 
-Open http://127.0.0.1:8000. Health endpoint: /health. API docs: /docs.
-
-### Data access and tenant separation
-
-- Configure ORBIT_TENANT_KEYS as a JSON object mapping unique API keys to tenant IDs. Store it as a server secret, never in Git.
-- POST /v1/acquire requests datasets for the authenticated tenant.
-- POST /v1/import accepts validated JSON records from user-provided or licensed files.
-- GET /v1/data returns only the authenticated tenant's stored records.
-- GET /v1/research/{symbol} runs the research agent on that tenant's saved records.
-- Use DATABASE_URL for PostgreSQL persistence. SQLite is the local-development fallback.
-- For a single-user private deployment only, set ORBIT_PRIVATE_PERSONAL_MODE=true to enable the TejHQ daily EOD connector. Its keyless endpoint supplies daily OHLCV; set TEJHQ_API_KEY to a free TejHQ key to also request delivery quantity and percentage. Do not enable this connector on a multi-user instance or expose its raw data to anyone else. TejHQ's own terms describe personal-use permissions, and its terms explicitly state it has no NSE/BSE exchange licence; exchange terms apply independently.\n- Configure ORBIT_FEED_URL, ORBIT_FEED_TOKEN and set ORBIT_FEED_AUTHORISED=true only for a provider contract that explicitly permits storage, derived use and display to the relevant tenant.
-- The optional retrieval planner and LLM research narration reuse ORBIT_LLM_API_KEY, ORBIT_LLM_BASE_URL and ORBIT_LLM_MODEL. No LLM key is required for acquisition, calculations or deterministic research. The model receives calculated findings only, not raw filing contents.
-- The World Bank connector calls the public Indicators API v2 without a user API key. It retrieves annual country-level India indicators, adds attribution, and stores them under macro_context. These observations are context only and may be lagged.
-- The MoSPI CPI connector uses the official /api/cpi/getCPIIndex endpoint but remains disabled unless a short-lived MOSPI_ACCESS_TOKEN and explicit storage/derived-use/tenant-display flags are configured.
-
-### Research agent
-
-The agent audits imported data, calculates daily-price trends and volatility, compares like-for-like financial periods, computes margins and cash conversion where inputs permit, measures changes in ownership percentage points, summarises event-record coverage, adds India macro context, and attempts same-sector peer comparison only when the tenant has enough classified peers and price histories.
-
-All calculations are deterministic and evidence-linked. Missing values are not treated as zero. Peer statistics are withheld when fewer than five comparable peer histories exist. ORBIT does not infer sector factor weights from a tiny sample; any future learned weighting model must use a sufficiently broad, validated historical universe and out-of-sample testing. The optional LLM can narrate supplied facts but cannot create metrics, forecasts or investment signals.
-
-### Data rights and limitations
-
-A package's open-source licence is not a market-data licence. NSE website terms prohibit systematic or automated collection. NSE's market-data policy requires relevant agreements for intended use and restricts redistribution unless agreed. This service does not scrape NSE/BSE websites.
-
-The public GitHub libraries previously reviewed are useful code and parser references, but are not automatically authorised data feeds. We do not activate nselib/FinanceIndia scraping paths as a live feed. The TejHQ connector is disabled by default and is deliberately restricted to a single-user private deployment. It supplies daily NSE OHLCV, and with a free key, delivery data. It does not supply quarterly financials, ownership or filings. TejHQ states it has no exchange data licence; its personal-use terms do not replace exchange terms. Multi-user use requires a separately rights-cleared provider and must not reuse this personal connector.
-
-World Bank Open Data is generally provided under CC BY 4.0 unless a dataset or indicator-specific notice says otherwise. Attribute the World Bank and retain source provenance. Review any indicator-specific notice before redistribution.
-
-### Hosting
-
-A Render Blueprint is included in render.yaml. Use the Deploy to Render button in the repository README or create a Blueprint from the repository. Render requires you to connect your GitHub account, review the Blueprint, and approve deployment. Set secrets during deployment. For persistent hosted data, provide a PostgreSQL DATABASE_URL; the free web-service filesystem should not be treated as durable storage.
-
-### Status and limitations
-
-Implemented in this repository: tenant-key authentication, dataset contracts, source-policy registry, bounded retrieval agent, generic contracted JSON feed, disabled-unless-authorised MoSPI connector, no-key World Bank macro connector, validated data import API, tenant-scoped SQLite/PostgreSQL storage, deterministic daily price features, evidence-first research agent, dashboard, deployment blueprint and CI tests.
-
-Not supplied automatically: a market-data licence, provider API credentials, a database service, or an LLM API key. The World Bank connector can populate macro context without additional user credentials. Indian stock market/fundamental/ownership/event datasets remain unpopulated until an authorised provider is configured or the tenant imports authorised data. The optional LLM narration is inactive unless the existing server-side ORBIT_LLM_API_KEY is configured.
-
-The current hosted blueprint uses the free web tier; durable multi-user storage requires a separately provisioned PostgreSQL database. A free hosting tier may sleep when idle and is not a production availability guarantee.
+The tests cover price-field validation, independent-source agreement, disagreement quarantine and single-source labelling. CI compiles the package and imports the FastAPI application.

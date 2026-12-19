@@ -4,47 +4,17 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -e .
-    startCommand: uvicorn orbit_data.api:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn orbit.api:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.11"
-      - key: ORBIT_TENANT_KEYS
+      - key: ORBIT_USERNAME
+        value: "owner"
+      - key: ORBIT_PASSWORD
         sync: false
-      - key: DATABASE_URL
-        sync: false
-      - key: ORBIT_PRIVATE_PERSONAL_MODE
-        value: "true"
+      - key: ORBIT_DB_PATH
+        value: "data/orbit.sqlite3"
       - key: TEJHQ_API_KEY
         sync: false
-      - key: ORBIT_FEED_URL
-        sync: false
-      - key: ORBIT_FEED_TOKEN
-        sync: false
-      - key: ORBIT_FEED_AUTHORISED
-        value: "false"
-      - key: MOSPI_ENABLED
-        value: "false"
-      - key: MOSPI_ACCESS_TOKEN
-        sync: false
-      - key: ORBIT_LLM_API_KEY
-        sync: false
-      - key: ORBIT_LLM_MODEL
-        value: "gpt-4.1-mini"
-      - key: MOSPI_STORAGE_ALLOWED
-        value: "false"
-      - key: MOSPI_DERIVED_ALLOWED
-        value: "false"
-      - key: MOSPI_TENANT_DISPLAY_ALLOWED
-        value: "false"
-      - key: MOSPI_CPI_YEAR
-        sync: false
-      - key: MOSPI_CPI_BASE_YEAR
-        value: "2012"
-      - key: MOSPI_CPI_SERIES
-        value: "Current"
-      - key: MOSPI_CPI_STATE_CODE
-        value: "99"
-      - key: ORBIT_LLM_BASE_URL
-        value: "https://api.openai.com/v1"
