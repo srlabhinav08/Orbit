@@ -1,4 +1,4 @@
-"""MoSPI CPI API connector for macro context (official API; account token optional)."""
+"""MoSPI CPI API connector for official macroeconomic context."""
 import os
 from datetime import datetime, timezone
 import httpx
@@ -9,18 +9,17 @@ class MospiCPIConnector:
     BASE="https://api.mospi.gov.in"
     def __init__(self):
         self.token=os.getenv("MOSPI_ACCESS_TOKEN","")
-        self.enabled=os.getenv("MOSPI_ENABLED","").lower()=="true"
-        # Macro series are attached as context, not misrepresented as company financials.
-        self.policy=SourcePolicy("mospi_cpi",frozenset({Dataset.DERIVED}),self.enabled, self.enabled,
-          self.enabled,self.enabled,False,"Official CPI API; configure access token for full result sets.")
-    async def acquire(self, request, dataset):
-        if not self.enabled: return []
+        enabled=os.getenv("MOSPI_ENABLED","").lower()=="true" and bool(self.token)
+        self.policy=SourcePolicy("mospi_cpi",frozenset({Dataset.DERIVED}),enabled,enabled,
+          enabled,enabled,False,"MoSPI CPI API. Requires an access token for full result sets.")
+    async def acquire(self,request,dataset):
+        if not self.policy.authorised: return []
         year=os.getenv("MOSPI_CPI_YEAR","")
         if not year: return []
         params={"Series":"Current_series_2012","Year":year,"Format":"JSON"}
-        headers={"Authorization":f"Bearer {self.token}"} if self.token else {}
         async with httpx.AsyncClient(timeout=30) as client:
-          response=await client.get(self.BASE+"/api/getCPIIndex",params=params,headers=headers)
+          response=await client.get(self.BASE+"/api/getCPIIndex",params=params,
+            headers={"Authorization":f"Bearer {self.token}"})
           response.raise_for_status()
           payload=response.json()
         rows=payload if isinstance(payload,list) else payload.get("data",payload.get("records",[]))
@@ -28,4 +27,4 @@ class MospiCPIConnector:
           records=rows if isinstance(rows,list) else [{"response":payload}],
           provenance=[Provenance(source="MoSPI CPI API",source_url=str(response.url),
             retrieved_at=datetime.now(timezone.utc),permitted_use="subject_to_MoSPI_API_terms")],
-          warnings=["Macro context series; not a substitute for stock-specific datasets."])]
+          warnings=["Macro context; not a substitute for stock-specific datasets."])]
