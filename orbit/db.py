@@ -243,6 +243,192 @@ def set_sync_state(source,status,summary):
               (source,now,status,body))
 
 
+def _user_tables(db):
+    if DATABASE_URL:
+        db.execute("""CREATE TABLE IF NOT EXISTS watchlist (
+          symbol TEXT PRIMARY KEY, note TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS price_alerts (
+          id BIGSERIAL PRIMARY KEY, symbol TEXT NOT NULL, condition TEXT NOT NULL,
+          target REAL NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL,
+          triggered_at TEXT NOT NULL DEFAULT '')""")
+        db.execute("""CREATE TABLE IF NOT EXISTS user_notes (
+          id BIGSERIAL PRIMARY KEY, symbol TEXT NOT NULL, note TEXT NOT NULL,
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS snapshots (
+          id BIGSERIAL PRIMARY KEY, symbol TEXT NOT NULL, title TEXT NOT NULL,
+          payload JSONB NOT NULL, created_at TEXT NOT NULL)""")
+    else:
+        db.execute("""CREATE TABLE IF NOT EXISTS watchlist (
+          symbol TEXT PRIMARY KEY, note TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS price_alerts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, symbol TEXT NOT NULL, condition TEXT NOT NULL,
+          target REAL NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL,
+          triggered_at TEXT NOT NULL DEFAULT '')""")
+        db.execute("""CREATE TABLE IF NOT EXISTS user_notes (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, symbol TEXT NOT NULL, note TEXT NOT NULL,
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS snapshots (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, symbol TEXT NOT NULL, title TEXT NOT NULL,
+          payload TEXT NOT NULL, created_at TEXT NOT NULL)""")
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def list_watchlist():
+    with connect() as db:
+        _user_tables(db)
+        rows = db.execute("SELECT * FROM watchlist ORDER BY added_at, symbol").fetchall()
+    return [dict(r) for r in rows]
+
+
+def add_watch(symbol, note=""):
+    symbol = symbol.strip().upper()
+    with connect() as db:
+        _user_tables(db)
+        if DATABASE_URL:
+            db.execute("""INSERT INTO watchlist(symbol,note,added_at) VALUES(%s,%s,%s)
+              ON CONFLICT(symbol) DO UPDATE SET note=excluded.note""", (symbol, note, _now()))
+        else:
+            db.execute("""INSERT INTO watchlist(symbol,note,added_at) VALUES(?,?,?)
+              ON CONFLICT(symbol) DO UPDATE SET note=excluded.note""", (symbol, note, _now()))
+    return {"symbol": symbol, "note": note}
+
+
+def remove_watch(symbol):
+    with connect() as db:
+        _user_tables(db)
+        cur = db.execute("DELETE FROM watchlist WHERE upper(symbol)=upper(?)",
+                         (symbol.strip().upper(),)) if not DATABASE_URL else \
+            db.execute("DELETE FROM watchlist WHERE upper(symbol)=upper(%s)", (symbol.strip().upper(),))
+        return int(cur.rowcount or 0)
+
+
+def list_alerts(symbol=None):
+    with connect() as db:
+        _user_tables(db)
+        if symbol:
+            rows = db.execute("SELECT * FROM price_alerts WHERE upper(symbol)=upper(%s)" if DATABASE_URL
+                              else "SELECT * FROM price_alerts WHERE upper(symbol)=upper(?)",
+                              (symbol.strip().upper(),)).fetchall()
+        else:
+            rows = db.execute("SELECT * FROM price_alerts ORDER BY created_at DESC, id DESC").fetchall()
+    return [dict(r) for r in rows]
+
+
+def add_alert(symbol, condition, target):
+    with connect() as db:
+        _user_tables(db)
+        if DATABASE_URL:
+            db.execute("INSERT INTO price_alerts(symbol,condition,target,active,created_at) VALUES(%s,%s,%s,1,%s)",
+                       (symbol.strip().upper(), condition, float(target), _now()))
+        else:
+            db.execute("INSERT INTO price_alerts(symbol,condition,target,active,created_at) VALUES(?,?,?,1,?)",
+                       (symbol.strip().upper(), condition, float(target), _now()))
+    return {"symbol": symbol.strip().upper(), "condition": condition, "target": float(target)}
+
+
+def delete_alert(alert_id):
+    with connect() as db:
+        _user_tables(db)
+        cur = db.execute("DELETE FROM price_alerts WHERE id=%s" if DATABASE_URL else "DELETE FROM price_alerts WHERE id=?",
+                         (int(alert_id),))
+        return int(cur.rowcount or 0)
+
+
+def list_notes(symbol):
+    with connect() as db:
+        _user_tables(db)
+        rows = db.execute("SELECT * FROM user_notes WHERE upper(symbol)=upper(%s) ORDER BY updated_at DESC, id DESC" if DATABASE_URL
+                          else "SELECT * FROM user_notes WHERE upper(symbol)=upper(?) ORDER BY updated_at DESC, id DESC",
+                          (symbol.strip().upper(),)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def add_note(symbol, note):
+    now = _now()
+    with connect() as db:
+        _user_tables(db)
+        if DATABASE_URL:
+            db.execute("INSERT INTO user_notes(symbol,note,created_at,updated_at) VALUES(%s,%s,%s,%s)",
+                       (symbol.strip().upper(), note, now, now))
+        else:
+            db.execute("INSERT INTO user_notes(symbol,note,created_at,updated_at) VALUES(?,?,?,?)",
+                       (symbol.strip().upper(), note, now, now))
+    return {"symbol": symbol.strip().upper(), "note": note}
+
+
+def delete_note(note_id):
+    with connect() as db:
+        _user_tables(db)
+        cur = db.execute("DELETE FROM user_notes WHERE id=%s" if DATABASE_URL else "DELETE FROM user_notes WHERE id=?",
+                         (int(note_id),))
+        return int(cur.rowcount or 0)
+
+
+def list_snapshots(symbol=None):
+    with connect() as db:
+        _user_tables(db)
+        if symbol:
+            rows = db.execute("SELECT * FROM snapshots WHERE upper(symbol)=upper(%s) ORDER BY created_at DESC, id DESC" if DATABASE_URL
+                              else "SELECT * FROM snapshots WHERE upper(symbol)=upper(?) ORDER BY created_at DESC, id DESC",
+                              (symbol.strip().upper(),)).fetchall()
+        else:
+            rows = db.execute("SELECT * FROM snapshots ORDER BY created_at DESC, id DESC LIMIT 100").fetchall()
+    out = []
+    for row in rows:
+        item = dict(row)
+        payload = item.get("payload")
+        item["payload"] = json.loads(payload or "{}") if isinstance(payload, str) else (payload or {})
+        out.append(item)
+    return out
+
+
+def add_snapshot(symbol, title, payload):
+    with connect() as db:
+        _user_tables(db)
+        body = json.dumps(payload, ensure_ascii=False, default=str)
+        if DATABASE_URL:
+            db.execute("INSERT INTO snapshots(symbol,title,payload,created_at) VALUES(%s,%s,%s::jsonb,%s)",
+                       (symbol.strip().upper(), title, body, _now()))
+        else:
+            db.execute("INSERT INTO snapshots(symbol,title,payload,created_at) VALUES(?,?,?,?)",
+                       (symbol.strip().upper(), title, body, _now()))
+    return {"symbol": symbol.strip().upper(), "title": title}
+
+
+def delete_snapshot(snap_id):
+    with connect() as db:
+        _user_tables(db)
+        cur = db.execute("DELETE FROM snapshots WHERE id=%s" if DATABASE_URL else "DELETE FROM snapshots WHERE id=?",
+                         (int(snap_id),))
+        return int(cur.rowcount or 0)
+
+
+def distinct_symbols():
+    with connect() as db:
+        rows = db.execute("SELECT DISTINCT upper(symbol) AS symbol FROM records WHERE symbol<>'' ORDER BY symbol LIMIT 5000").fetchall()
+    return [r["symbol"] for r in rows if r["symbol"]]
+
+
+def delete_symbol_data(symbol):
+    symbol = symbol.strip().upper()
+    with connect() as db:
+        _user_tables(db)
+        if DATABASE_URL:
+            cur = db.execute("DELETE FROM records WHERE upper(symbol)=%s", (symbol,))
+        else:
+            cur = db.execute("DELETE FROM records WHERE upper(symbol)=?", (symbol,))
+        deleted = int(cur.rowcount or 0)
+        for table in ("watchlist", "price_alerts", "user_notes", "snapshots"):
+            if DATABASE_URL:
+                db.execute(f"DELETE FROM {table} WHERE upper(symbol)=%s", (symbol,))
+            else:
+                db.execute(f"DELETE FROM {table} WHERE upper(symbol)=?", (symbol,))
+    return deleted
+
+
 def status_summary():
     with connect() as db:
         counts=db.execute("SELECT dataset,quality_status,COUNT(*) AS n FROM records GROUP BY dataset,quality_status").fetchall()

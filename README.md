@@ -120,6 +120,12 @@ Do not put ORBIT_PASSWORD, DATABASE_URL or TEJHQ_API_KEY in GitHub source files 
 - GET /api/analysis/{symbol} — deterministic descriptive analysis
 - POST /api/import-csv — import a provenance-labelled CSV
 
+## Agentic pattern discovery & newsletters
+
+- **Import any export:** CSV parsing now accepts NSE/Excel/Yahoo-style dates (DD-MM-YYYY, DD/MM/YYYY, timestamps), thousands separators (`1,025.25`), currency signs, and single-stock files with no symbol column (pass the ticker in the default-symbol field). Imported prices are analysed from their own labelled source; they are never silently merged into verified consensus.
+- **Newsletters:** paste newsletter/email text (or import a newsletters CSV with title/body/date/symbol columns). ORBIT mines deterministic lexicon sentiment, topic (earnings, orders, regulation, …) and salient terms — auditable features, not hidden LLM opinions.
+- **Pattern agent:** `GET /api/agent/discover/{symbol}` invents its own variables from prices, volumes, statements, ownership and newsletter features, then tests each against forward 5/21/63-session returns. A variable is promoted only if its rank correlation keeps the same sign in both halves of history and the top-vs-bottom quintile spread is positive out-of-sample (second half). Rejected signals are returned transparently. Historical association only — not a forecast or recommendation.
+
 ## Tests
 
     pytest -q

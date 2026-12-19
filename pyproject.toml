@@ -21,6 +21,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# Optional external foundation model (Kronos, MIT). Heavy — deliberately NOT a
+# core dependency. Install with: pip install -e ".[kronos]"  (needs torch too)
+kronos = ["kronos-model>=0.1", "numpy>=1.26"]
 
 [tool.setuptools.packages.find]
 include = ["orbit*"]

@@ -113,6 +113,19 @@ def _latest_payload(dataset, symbol, source=None):
 def analyse(symbol):
     symbol = symbol.strip().upper()
     stored = get_records("market_daily", symbol, limit=15000, source="ORBIT_CONSENSUS")
+    series_source = "ORBIT_CONSENSUS"
+    if not stored:
+        # Imported CSVs live under their own source name, never in consensus.
+        # Fall back to the best available imported/provider series so imported
+        # data actually shows up in research instead of looking lost.
+        candidates = [item for item in get_records("market_daily", symbol, limit=30000)
+                      if item["quality_status"] in ("cross_verified", "partial_verification",
+                                                     "single_source", "imported_unverified", "unchecked")]
+        by_source = {}
+        for item in candidates:
+            by_source.setdefault(item["source"], []).append(item)
+        if by_source:
+            series_source, stored = max(by_source.items(), key=lambda pair: len(pair[1]))
     rows = [dict(item["payload"], quality_status=item["quality_status"],
                  quality_flags=item["quality_flags"]) for item in stored]
     rows.sort(key=lambda item: str(item.get("session_date", "")))
@@ -206,6 +219,9 @@ def analyse(symbol):
         quality_flags.append(str(verification["single_source"]) + " provider rows are single-source and not cross-verified.")
     if verification.get("invalid"):
         quality_flags.append(str(verification["invalid"]) + " invalid price rows were quarantined.")
+    if series_source != "ORBIT_CONSENSUS":
+        quality_flags.append("Showing imported/single-source series from '" + str(series_source) +
+                             "' — not cross-verified consensus. Imported data is labelled, never silently merged.")
     if not rows:
         quality_flags.append("No reconciled daily price history is stored yet.")
 
@@ -319,7 +335,7 @@ def analyse(symbol):
     return {
         "symbol": symbol, "generated_at": datetime.now(timezone.utc).isoformat(),
         "company": instrument,
-        "last_session": latest_date, "market_rows": len(rows),
+        "last_session": latest_date, "market_rows": len(rows), "series_source": series_source,
         "verification_counts": dict(verification),
         "provider_coverage": dict(provider_coverage),
         "metrics": metrics, "findings": findings,

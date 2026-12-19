@@ -1,6 +1,7 @@
 """Price validation and independent-source reconciliation."""
-from datetime import date
+from datetime import date, datetime
 import math
+import re
 
 PRICE_FIELDS = ("open", "high", "low", "close")
 
@@ -8,6 +9,12 @@ PRICE_FIELDS = ("open", "high", "low", "close")
 def _number(value):
     if value in (None, ""):
         return None
+    if isinstance(value, str):
+        # Real-world exports use thousands separators, currency signs and %.
+        value = value.strip().replace(",", "").replace("₹", "").replace("$", "").rstrip("%")
+        value = re.sub(r"^-$", "", value)
+        if value in (None, ""):
+            return None
     try:
         x = float(value)
         return x if math.isfinite(x) else None
@@ -15,27 +22,59 @@ def _number(value):
         return None
 
 
-def normalize_bar(row, symbol, source):
-    raw_date = row.get("session_date") or row.get("date") or row.get("Date") or row.get("Datetime")
-    if raw_date is None:
-        return None, ["missing_session_date"]
+_DATE_FORMATS = (
+    "%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d/%m/%Y", "%d-%m-%y", "%d/%m/%y",
+    "%d-%b-%Y", "%d %b %Y", "%d-%B-%Y", "%b %d, %Y", "%Y-%m-%d %H:%M:%S",
+    "%d-%m-%Y %H:%M:%S",
+)
+
+
+def parse_session_date(raw):
+    """Accept ISO, NSE-style DD-MM-YYYY, Excel and Yahoo-style dates."""
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if not text:
+        return None
     try:
-        session = str(raw_date)[:10]
-        date.fromisoformat(session)
+        return date.fromisoformat(text[:10]).isoformat()
     except ValueError:
-        return None, ["invalid_session_date"]
+        pass
+    for fmt in _DATE_FORMATS:
+        try:
+            return datetime.strptime(text, fmt).date().isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def normalize_bar(row, symbol, source):
+    lowered = {str(k).strip().lower(): v for k, v in (row or {}).items()}
+    raw_date = (row.get("session_date") or row.get("date") or row.get("Date")
+                or row.get("Datetime") or lowered.get("timestamp"))
+    session = parse_session_date(raw_date)
+    if session is None:
+        return None, ["missing_or_unparseable_session_date"]
+    def pick(*names):
+        for name in names:
+            if name in row and row[name] not in (None, ""):
+                return row[name]
+            if name.lower() in lowered and lowered[name.lower()] not in (None, ""):
+                return lowered[name.lower()]
+        return None
+
     out = {
         "symbol": symbol.upper(), "session_date": session,
-        "open": _number(row.get("open", row.get("Open"))),
-        "high": _number(row.get("high", row.get("High"))),
-        "low": _number(row.get("low", row.get("Low"))),
-        "close": _number(row.get("close", row.get("Close"))),
-        "adj_close": _number(row.get("adj_close", row.get("Adj Close", row.get("Adj_Close")))),
-        "volume": _number(row.get("volume", row.get("Volume"))),
-        "dividend": _number(row.get("dividend", row.get("Dividends"))),
-        "stock_splits": _number(row.get("stock_splits", row.get("Stock Splits"))),
-        "delivery_quantity": _number(row.get("delivery_quantity", row.get("delivery_qty"))),
-        "delivery_pct": _number(row.get("delivery_pct")),
+        "open": _number(pick("open", "Open")),
+        "high": _number(pick("high", "High")),
+        "low": _number(pick("low", "Low")),
+        "close": _number(pick("close", "Close", "adj_close_px", "last_price", "closing_price")),
+        "adj_close": _number(pick("adj_close", "Adj Close", "Adj_Close", "adjusted_close")),
+        "volume": _number(pick("volume", "Volume", "vol", "quantity", "qty", "shares_traded")),
+        "dividend": _number(pick("dividend", "Dividends")),
+        "stock_splits": _number(pick("stock_splits", "Stock Splits")),
+        "delivery_quantity": _number(pick("delivery_quantity", "delivery_qty")),
+        "delivery_pct": _number(pick("delivery_pct")),
     }
     flags = []
     if out["close"] is None or out["close"] <= 0:
