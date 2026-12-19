@@ -1,10 +1,10 @@
 """Tenant-scoped SQLite persistence for normalised data envelopes."""
-import json, sqlite3
+import json, os, sqlite3
 from pathlib import Path
 from datetime import datetime, timezone
 from .models import DataEnvelope
 
-DB_PATH = Path(__import__("os")..getenv("ORBIT_DB_PATH", "orbit_data.sqlite3"))
+DB_PATH = Path(os.getenv("ORBIT_DB_PATH", "orbit_data.sqlite3"))
 
 def connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
