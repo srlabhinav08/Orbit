@@ -64,9 +64,9 @@ def _technical_metrics(rows):
         peak = max(peak, value)
         if peak:
             drawdowns.append((value / peak - 1) * 100)
-    metrics["max_drawdown_1y_pct"] = min(drawdowns) if drawdowns else None
-    metrics["high_52w"] = max(last_year) if len(last_year) >= 1 else None
-    metrics["low_52w"] = min(last_year) if len(last_year) >= 1 else None
+    metrics["max_drawdown_1y_pct"] = min(drawdowns) if len(valid_close) >= 252 else None
+    metrics["high_52w"] = max(last_year) if len(valid_close) >= 252 else None
+    metrics["low_52w"] = min(last_year) if len(valid_close) >= 252 else None
 
     valid_volumes = [value for value in volume if value is not None and value >= 0]
     if len(volume) >= 21 and all(value is not None for value in volume[-21:]):
@@ -79,7 +79,7 @@ def _technical_metrics(rows):
     delivery = [value for value in delivery if value is not None and 0 <= value <= 100]
     metrics["latest_delivery_pct"] = delivery[-1] if delivery else None
     metrics["average_delivery_pct_20d"] = mean(delivery[-20:]) if delivery else None
-    metrics["latest_volume"] = valid_volumes[-1] if valid_volumes else None
+    metrics["latest_volume"] = volume[-1] if volume and volume[-1] is not None and volume[-1] >= 0 else None
     metrics["latest_close"] = _num(ordered[-1].get("close")) if ordered else None
     metrics["latest_adj_close"] = _num(ordered[-1].get("adj_close")) if ordered else None
 
