@@ -49,5 +49,5 @@ def test_research_report_uses_stored_data_and_marks_missing_unknown(monkeypatch)
     assert "macro_NY.GDP.MKTP.KD.ZG_latest" in ids
     assert report["recommendation"] is None
     assert report["investment_signal"] is None
-    assert any("No ownership" in item for item in report["caveats"])
+    assert any("ownership snapshots" in item for item in report["caveats"])
     assert report["coverage"]["market_daily"] == len(market)
