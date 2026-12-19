@@ -11,6 +11,7 @@ from .research_agent import ResearchAgent
 from .connectors.json_feed import ContractedJSONFeed
 from .connectors.mospi import MospiCPIConnector
 from .connectors.world_bank import WorldBankMacroConnector
+from .connectors.tejhq import TejHQDailyConnector
 from .importer import import_records
 from .storage import read_envelopes, save_envelopes
 from .features import calculate_price_features
@@ -20,6 +21,7 @@ registry=ConnectorRegistry()
 registry.register(ContractedJSONFeed())
 registry.register(MospiCPIConnector())
 registry.register(WorldBankMacroConnector())
+registry.register(TejHQDailyConnector())
 agent=RetrievalAgent(registry)
 research_agent=ResearchAgent()
 
