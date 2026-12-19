@@ -1,6 +1,9 @@
-"""No-cost retrieval agent: source routing, schema fallback and independent reconciliation."""
+"""No-cost retrieval agent: source routing, fallback, reconciliation and audited storage."""
 import asyncio
+import hashlib
+import json
 from datetime import date, datetime, timedelta, timezone
+
 from . import db
 from .quality import validate_rows, reconcile
 from .sources import (
@@ -9,9 +12,16 @@ from .sources import (
 )
 
 
-def record(dataset, symbol, obs_date, source, group, payload, status="unchecked", flags=None, licence=""):
+def _stable_key(payload):
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
+def record(dataset, symbol, obs_date, source, group, payload, status="unchecked",
+           flags=None, licence="", record_key=None):
     return {
         "dataset": dataset, "symbol": symbol or "", "observation_date": obs_date or "",
+        "record_key": str(record_key or obs_date or _stable_key(payload)),
         "source": source, "source_group": group, "payload": payload,
         "quality_status": status, "quality_flags": flags or [], "licence_reference": licence,
     }
@@ -19,47 +29,55 @@ def record(dataset, symbol, obs_date, source, group, payload, status="unchecked"
 
 class RetrievalAgent:
     async def acquire(self, symbols, exchange="nse", lookback_days=1825, datasets=None):
-        datasets = set(datasets or ["market_daily", "financials", "events", "instruments", "macro_context"])
+        datasets = set(datasets or ["market_daily", "financials", "events", "instruments"])
+        allowed = {"market_daily", "financials", "events", "instruments", "macro_context"}
+        unknown = datasets - allowed
+        if unknown:
+            raise ValueError("Unsupported acquisition dataset(s): " + ", ".join(sorted(unknown)))
+
         today = date.today()
         start = today - timedelta(days=max(30, min(int(lookback_days), 3650)))
         end = today + timedelta(days=1)
         summaries, writes = [], []
         started = datetime.now(timezone.utc).isoformat()
+        need_market = "market_daily" in datasets
+        need_events = "events" in datasets
+        need_financials = "financials" in datasets
+        need_instruments = "instruments" in datasets
 
         for symbol in symbols:
             symbol = symbol.strip().upper()
             if not symbol:
                 continue
-            # TejHQ and Yahoo are independent acquisition paths. An error in one does not abort the other.
-            results = await asyncio.gather(
-                tej_bundle(symbol, exchange, start.isoformat(), end.isoformat()),
-                yahoo_bundle(symbol, exchange, start.isoformat(), end.isoformat()),
-                return_exceptions=True,
-            )
-            tej_data = results[0] if not isinstance(results[0], Exception) else None
-            yahoo_data = results[1] if not isinstance(results[1], Exception) else None
+            tasks = []
+            use_tej = need_market or need_events
+            if use_tej:
+                tasks.append(tej_bundle(symbol, exchange, start.isoformat(), end.isoformat(), need_events))
+            else:
+                tasks.append(asyncio.sleep(0, result=None))
+            tasks.append(yahoo_bundle(
+                symbol, exchange, start.isoformat(), end.isoformat(),
+                include_market=need_market, include_financials=need_financials,
+                include_events=need_events, include_instrument=need_instruments,
+            ))
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            tej_result, yahoo_result = results
+            tej_data = tej_result if not isinstance(tej_result, Exception) else None
+            yahoo_data = yahoo_result if not isinstance(yahoo_result, Exception) else None
             tej_prices = tej_data[0] if tej_data else []
             tej_actions = tej_data[1] if tej_data else []
-            tej_delivery = tej_data[2] if tej_data and len(tej_data) > 2 else []
-            if tej_delivery:
-                by_date = {str(r.get("date") or r.get("session_date"))[:10]: r for r in tej_delivery}
-                for row in tej_prices:
-                    d = str(row.get("date") or row.get("session_date"))[:10]
-                    extra = by_date.get(d, {})
-                    row["delivery_quantity"] = extra.get("delivery_qty", extra.get("delivery_quantity"))
-                    row["delivery_pct"] = extra.get("delivery_pct")
             yahoo_prices = yahoo_data[0] if yahoo_data else []
 
-            tej_valid, tej_invalid = validate_rows(tej_prices, symbol, "tejhq")
-            yahoo_valid, yahoo_invalid = validate_rows(yahoo_prices, symbol, "yahoo")
+            tej_valid, tej_invalid = validate_rows(tej_prices, symbol, "tejhq") if need_market else ([], [])
+            yahoo_valid, yahoo_invalid = validate_rows(yahoo_prices, symbol, "yahoo") if need_market else ([], [])
+
             github_rows = []
-            # This GitHub archive mirrors yfinance; it is a recovery cache, never an independent verification vote.
-            if not tej_valid and not yahoo_valid and "market_daily" in datasets:
+            if need_market and not tej_valid and not yahoo_valid:
                 try:
                     github_rows = await github_archive_bars(symbol, exchange)
                 except Exception as exc:
-                    summaries.append({"symbol": symbol, "source": "github_archive", "status": "unavailable",
-                                      "error": type(exc).__name__})
+                    summaries.append({"symbol": symbol, "source": "github_archive",
+                                      "status": "unavailable", "error": type(exc).__name__})
             github_valid, github_invalid = validate_rows(github_rows, symbol, "github_yahoo_mirror")
 
             if tej_valid and yahoo_valid:
@@ -67,76 +85,118 @@ class RetrievalAgent:
             else:
                 fallback = tej_valid or yahoo_valid or github_valid
                 name = "tejhq" if tej_valid else ("yahoo" if yahoo_valid else "github_yahoo_mirror")
-                consensus = [(dict(r, verification_sources=[name]), "single_source",
-                              ["only_one_independent_source_returned_valid_bars"]) for r in fallback]
-                status_map = {name: {r["session_date"]: ("single_source", ["only_one_independent_source_returned_valid_bars"])
-                                     for r in fallback}}
+                consensus = [
+                    (dict(row, verification_sources=[name]), "single_source",
+                     ["only_one_independent_source_returned_valid_bars"])
+                    for row in fallback
+                ]
+                status_map = {
+                    name: {row["session_date"]: ("single_source", ["only_one_independent_source_returned_valid_bars"])
+                           for row in fallback}
+                }
 
-            if "market_daily" in datasets:
-                for src, rows, invalid, licence, group in [
-                    ("tejhq", tej_valid, tej_invalid, TEJ_TERMS, "exchange_bhavcopy_pipeline"),
+            if need_market:
+                # Remove old consensus in the refreshed date window before writing:
+                # a date that now conflicts must not remain as a stale previously-verified bar.
+                db.delete_records("market_daily", symbol, "ORBIT_CONSENSUS",
+                                  start.isoformat(), end.isoformat())
+                provider_sets = [
+                    ("tejhq", tej_valid, tej_invalid, TEJ_TERMS, "tejhq_end_of_day"),
                     ("yahoo", yahoo_valid, yahoo_invalid, YAHOO_TERMS, "yahoo_finance"),
                     ("github_yahoo_mirror", github_valid, github_invalid, GITHUB_TERMS, "yahoo_finance"),
-                ]:
-                    states = status_map.get(src, {})
+                ]
+                for source_name, rows, invalid, licence, group in provider_sets:
+                    states = status_map.get(source_name, {})
                     for row in rows:
                         state, flags = states.get(row["session_date"], ("single_source", ["no_independent_comparison"]))
-                        writes.append(record("market_daily", symbol, row["session_date"], src, group, row, state, flags, licence))
+                        writes.append(record("market_daily", symbol, row["session_date"], source_name,
+                                              group, row, state, flags, licence))
                     for item in invalid:
                         raw = item["raw"] if isinstance(item["raw"], dict) else {"value": str(item["raw"])}
                         obs = str(raw.get("date") or raw.get("session_date") or "")[:10]
-                        writes.append(record("market_daily", symbol, obs, src+"_quarantine", group, raw, "invalid", item["flags"], licence))
+                        writes.append(record("market_daily", symbol, obs,
+                                              source_name + "_quarantine", group, raw,
+                                              "invalid", item["flags"], licence,
+                                              record_key=(obs + ":" + _stable_key(raw))))
+
+                # Merge Yahoo adjusted close into a price-confirmed Tej row only as
+                # a separately attributed field. Tej adjusted prices, when the free
+                # key is configured, take precedence.
+                yahoo_by_date = {r["session_date"]: r for r in yahoo_valid}
+                tej_by_date = {r["session_date"]: r for r in tej_valid}
                 for row, state, flags in consensus:
-                    writes.append(record("market_daily", symbol, row["session_date"], "ORBIT_CONSENSUS",
+                    date_key = row["session_date"]
+                    if row.get("adj_close") is None:
+                        alternate = yahoo_by_date.get(date_key, {})
+                        if alternate.get("adj_close") is not None:
+                            row["adj_close"] = alternate["adj_close"]
+                            row["adj_close_source"] = "yahoo"
+                    if row.get("adj_close") is None:
+                        row["adj_close"] = row.get("close")
+                        row["adjustment_basis"] = "unadjusted_close_no_free_adjusted_input"
+                    else:
+                        row.setdefault("adjustment_basis", "source_adjusted_close")
+                    writes.append(record("market_daily", symbol, date_key, "ORBIT_CONSENSUS",
                                           "consensus", row, state, flags,
                                           "Derived from permitted personal-research source inputs; see source records."))
 
-            if tej_data and "events" in datasets:
+            if tej_data and need_events:
                 for event in normalize_tej_actions(symbol, tej_actions):
                     writes.append(record("events", symbol, event["event_date"], "tejhq",
-                                         "exchange_bhavcopy_pipeline", event, "source_returned", [], TEJ_TERMS))
+                                         "tejhq_end_of_day", event, "source_returned", [], TEJ_TERMS,
+                                         record_key=_stable_key(event)))
             if yahoo_data:
                 _, financials, events, instrument = yahoo_data
-                if "financials" in datasets:
+                if need_financials:
                     for item in financials:
                         writes.append(record("financials", symbol, item["period_end"], "yahoo",
                             "yahoo_finance", item, "single_source",
                             ["aggregated_vendor_data_check_against_company_filings"], YAHOO_TERMS))
-                if "events" in datasets:
+                if need_events:
                     for event in events:
                         writes.append(record("events", symbol, event["event_date"], "yahoo",
-                            "yahoo_finance", event, "single_source", [], YAHOO_TERMS))
-                if "instruments" in datasets:
+                            "yahoo_finance", event, "single_source", [], YAHOO_TERMS,
+                            record_key=_stable_key(event)))
+                if need_instruments and instrument:
                     writes.append(record("instruments", symbol, "", "yahoo", "yahoo_finance",
-                        instrument, "single_source", [], YAHOO_TERMS))
-            elif "instruments" in datasets:
+                        instrument, "single_source", [], YAHOO_TERMS,
+                        record_key=instrument.get("exchange", "") + ":" + symbol))
+            elif need_instruments:
                 writes.append(record("instruments", symbol, "", "manual_symbol", "local",
                     {"symbol": symbol, "exchange": exchange.upper()}, "symbol_only",
-                    ["company_metadata_not_available"]))
+                    ["company_metadata_not_available"], record_key=exchange.upper() + ":" + symbol))
 
             summaries.append({
-                "symbol": symbol, "tejhq_rows": len(tej_valid), "yahoo_rows": len(yahoo_valid),
+                "symbol": symbol,
+                "tejhq_rows": len(tej_valid), "yahoo_rows": len(yahoo_valid),
                 "github_archive_rows": len(github_valid), "consensus_rows": len(consensus),
                 "conflict_dates": sum(1 for state, _ in status_map.get("tejhq", {}).values() if state == "conflict"),
                 "invalid_tejhq_rows": len(tej_invalid), "invalid_yahoo_rows": len(yahoo_invalid),
-                "fundamental_periods": len(yahoo_data[1]) if yahoo_data and "financials" in datasets else 0,
-                "tejhq_actions": len(normalize_tej_actions(symbol, tej_actions)) if tej_data else 0,
+                "fundamental_periods": len(yahoo_data[1]) if yahoo_data and need_financials else 0,
+                "tejhq_actions": len(normalize_tej_actions(symbol, tej_actions)) if tej_data and need_events else 0,
                 "source_errors": [
-                    {"source": "tejhq", "error": type(results[0]).__name__} if isinstance(results[0], Exception) else None,
-                    {"source": "yahoo", "error": type(results[1]).__name__} if isinstance(results[1], Exception) else None,
+                    {"source": "tejhq", "error": type(tej_result).__name__} if isinstance(tej_result, Exception) else None,
+                    {"source": "yahoo", "error": type(yahoo_result).__name__} if isinstance(yahoo_result, Exception) else None,
                 ],
             })
 
+        # Shared country-level macro observations are fetched once per acquisition,
+        # not once for every stock symbol.
         if "macro_context" in datasets:
             try:
                 macro = await world_bank_macro()
                 for row in macro:
-                    writes.append(record("macro_context", "INDIA", str(row["year"]), "world_bank",
+                    obs = str(row["year"])
+                    writes.append(record("macro_context", "INDIA", obs, "world_bank",
                         "world_bank_wdi", row, "source_returned", [],
-                        "World Bank open data; check indicator-specific notices."))
+                        "World Bank open data; check indicator-specific notices.",
+                        record_key=str(row["indicator_code"]) + ":" + obs))
             except Exception as exc:
-                summaries.append({"dataset": "macro_context", "status": "unavailable", "error": type(exc).__name__})
+                summaries.append({"dataset": "macro_context", "status": "unavailable",
+                                  "error": type(exc).__name__})
 
         saved = db.save_records(writes)
-        db.save_run(started, symbols, {"symbols": summaries, "records_written": saved})
-        return {"started_at": started, "symbols": summaries, "records_written": saved}
+        db.save_run(started, symbols, {"symbols": summaries, "records_written": saved,
+                                      "datasets_requested": sorted(datasets)})
+        return {"started_at": started, "symbols": summaries, "records_written": saved,
+                "datasets_requested": sorted(datasets)}
