@@ -69,7 +69,8 @@ def analyse(symbol):
                 findings.append({"metric":"net_margin_pct","value":round(net/revenue*100,4),
                     "unit":"percent","basis":latest.get("period_end")})
         previous=next((p for p in reversed(periods[:-1])
-            if p.get("period_end","")[:4] < latest.get("period_end","")[:4]),None)
+            if p.get("period_end","")[:4] < latest.get("period_end","")[:4]
+            and p.get("period_end","")[5:7] == latest.get("period_end","")[5:7]),None)
         if previous:
             old=_num(previous.get("revenue"))
             if old not in (None,0) and revenue is not None:
@@ -80,7 +81,8 @@ def analyse(symbol):
     all_prices=get_records("market_daily",symbol,limit=30000)
     verification=defaultdict(int)
     for row in all_prices:
-        verification[row["quality_status"]]+=1
+        if row["source"] != "ORBIT_CONSENSUS":
+            verification[row["quality_status"]]+=1
     flags=[]
     if verification.get("conflict"):
         flags.append(str(verification["conflict"])+" provider rows are involved in close conflicts and were excluded from consensus.")
