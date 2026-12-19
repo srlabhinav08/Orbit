@@ -17,7 +17,8 @@ services:
       - key: ORBIT_PRIVATE_PERSONAL_MODE
         value: "true"
       - key: TEJHQ_API_KEY
-        sync: false\n      - key: ORBIT_FEED_URL
+        sync: false
+      - key: ORBIT_FEED_URL
         sync: false
       - key: ORBIT_FEED_TOKEN
         sync: false
