@@ -28,3 +28,13 @@ services:
         sync: false
       - key: ORBIT_LLM_MODEL
         value: "gpt-4.1-mini"
+      - key: MOSPI_STORAGE_ALLOWED
+        value: "false"
+      - key: MOSPI_DERIVED_ALLOWED
+        value: "false"
+      - key: MOSPI_TENANT_DISPLAY_ALLOWED
+        value: "false"
+      - key: MOSPI_CPI_YEAR
+        sync: false
+      - key: ORBIT_LLM_BASE_URL
+        value: "https://api.openai.com/v1"
