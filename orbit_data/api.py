@@ -28,6 +28,12 @@ research_agent=ResearchAgent()
 def tenant_from_key(x_api_key: str|None=Header(default=None)):
     if not x_api_key: raise HTTPException(401,"API key required.")
     mapping=json.loads(os.getenv("ORBIT_TENANT_KEYS","{}"))
+    if os.getenv("ORBIT_PRIVATE_PERSONAL_MODE","false").lower()=="true":
+        tenant_ids={str(value) for value in mapping.values()}
+        if os.getenv("ORBIT_API_KEY"):
+            tenant_ids.add("default")
+        if len(tenant_ids)>1:
+            raise HTTPException(503,"Private personal mode permits exactly one tenant. Remove additional tenant keys.")
     tenant=mapping.get(x_api_key)
     if not tenant and os.getenv("ORBIT_API_KEY") and x_api_key==os.getenv("ORBIT_API_KEY"):
         tenant="default"
