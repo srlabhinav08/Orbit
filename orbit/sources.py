@@ -15,23 +15,34 @@ def _tej_bundle_sync(symbol, exchange, start, end, api_key="", include_actions=T
     client = Client(api_key=api_key or None, timeout=25, max_retries=2,
                     user_agent_suffix="ORBIT-private-research/1.0")
     prices = client.ohlcv(symbol, exchange, start, end)
-    actions = client.actions(symbol) if include_actions else []
+    actions = []
+    if include_actions:
+        try:
+            actions = client.actions(symbol)
+        except Exception:
+            # A failed optional event endpoint must not discard valid OHLCV rows.
+            actions = []
+    delivery = []
     if api_key:
-        adjusted = client.adjusted(symbol, exchange, start, end)
-        adjusted_by_date = {str(r.get("date")): r for r in adjusted}
-        for row in prices:
-            adj = adjusted_by_date.get(str(row.get("date")), {})
-            if adj.get("adj_close") is not None:
-                row["adj_close"] = adj.get("adj_close")
-                row["adj_factor_cumulative"] = adj.get("adj_factor_cumulative")
-        delivery = client.delivery(symbol, exchange, start, end)
-        delivery_by_date = {str(r.get("date")): r for r in delivery}
-        for row in prices:
-            extra = delivery_by_date.get(str(row.get("date")), {})
-            row["delivery_quantity"] = extra.get("delivery_qty")
-            row["delivery_pct"] = extra.get("delivery_pct")
-    else:
-        delivery = []
+        try:
+            adjusted = client.adjusted(symbol, exchange, start, end)
+            adjusted_by_date = {str(r.get("date")): r for r in adjusted}
+            for row in prices:
+                adj = adjusted_by_date.get(str(row.get("date")), {})
+                if adj.get("adj_close") is not None:
+                    row["adj_close"] = adj.get("adj_close")
+                    row["adj_factor_cumulative"] = adj.get("adj_factor_cumulative")
+        except Exception:
+            pass
+        try:
+            delivery = client.delivery(symbol, exchange, start, end)
+            delivery_by_date = {str(r.get("date")): r for r in delivery}
+            for row in prices:
+                extra = delivery_by_date.get(str(row.get("date")), {})
+                row["delivery_quantity"] = extra.get("delivery_qty")
+                row["delivery_pct"] = extra.get("delivery_pct")
+        except Exception:
+            delivery = []
     return prices, actions, delivery
 
 
