@@ -10,7 +10,9 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.11"
-      - key: ORBIT_API_KEY
+      - key: ORBIT_TENANT_KEYS
+        sync: false
+      - key: DATABASE_URL
         sync: false
       - key: ORBIT_FEED_URL
         sync: false
@@ -22,3 +24,7 @@ services:
         value: "false"
       - key: MOSPI_ACCESS_TOKEN
         sync: false
+      - key: ORBIT_LLM_API_KEY
+        sync: false
+      - key: ORBIT_LLM_MODEL
+        value: "gpt-4.1-mini"
