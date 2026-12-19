@@ -103,9 +103,9 @@ async def acquire(body:AcquireRequest,user:str=Depends(require_owner)):
 
 
 @app.get("/api/data")
-def data(dataset:str=Query("market_daily"),symbol:str|None=None,
+def data(dataset:str=Query("market_daily"),symbol:str|None=None,source:str|None=None,
          limit:int=Query(5000,ge=1,le=20000),user:str=Depends(require_owner)):
-    return db.get_records(dataset,symbol,limit)
+    return db.get_records(dataset,symbol,limit,source)
 
 
 @app.get("/api/analysis/{symbol}")
@@ -119,52 +119,105 @@ async def import_csv(dataset:str=Form(...),source:str=Form(...),source_url:str=F
     allowed={"market_daily","financials","ownership","events","macro_context"}
     if dataset not in allowed:
         raise HTTPException(422,"Unsupported dataset family.")
-    if not source.strip() or not licence_reference.strip():
+    source=source.strip()[:120]
+    if not source or not licence_reference.strip():
         raise HTTPException(422,"Source and licence reference are required.")
-    if not file.filename.lower().endswith(".csv"):
+    if not (file.filename or "").lower().endswith(".csv"):
         raise HTTPException(422,"Upload a CSV file.")
     content=await file.read()
     if len(content)>20*1024*1024:
         raise HTTPException(413,"CSV must be 20 MB or smaller.")
     try:
-        rows=list(csv.DictReader(io.StringIO(content.decode("utf-8-sig"))))
+        raw_rows=list(csv.DictReader(io.StringIO(content.decode("utf-8-sig"))))
     except Exception as exc:
         raise HTTPException(422,"CSV parse failed: "+type(exc).__name__)
+    if not raw_rows:
+        raise HTTPException(422,"CSV contains no data rows.")
+    if len(raw_rows)>50000:
+        raise HTTPException(413,"CSV is limited to 50,000 data rows.")
+
+    aliases={
+        "ticker":"symbol","trading_symbol":"symbol","date":"session_date",
+        "quarter":"quarter_end","quarter_ending":"quarter_end",
+        "promoter":"promoter_pct","promoter_holding":"promoter_pct",
+        "promoter_shareholding":"promoter_pct","fii":"fpi_pct","fpi":"fpi_pct",
+        "fii_holding":"fpi_pct","fpi_holding":"fpi_pct","dii":"dii_pct",
+        "dii_holding":"dii_pct","public":"public_pct","public_holding":"public_pct",
+        "public_shareholding":"public_pct","pledged":"pledged_promoter_pct",
+        "promoter_pledged":"pledged_promoter_pct","total_revenue":"revenue",
+        "total_income":"revenue","operating_income":"operating_profit",
+        "net_income":"net_profit","cash_from_operations":"operating_cash_flow",
+        "operating_cashflow":"operating_cash_flow","total_borrowings":"total_debt",
+        "financial_year_end":"period_end","ex_date":"event_date",
+        "purpose":"title","action_type":"event_type"
+    }
+
+    def norm_key(key):
+        key=re.sub(r"[^a-z0-9]+","_",str(key).strip().lower()).strip("_")
+        return aliases.get(key,key)
+
+    def stable_key(row):
+        raw=json.dumps(row,sort_keys=True,ensure_ascii=False,default=str)
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+    rows=[{norm_key(k):v for k,v in row.items() if k is not None} for row in raw_rows]
     writes=[]
+    invalid_count=0
+
     if dataset=="market_daily":
-        symbols={str(r.get("symbol") or r.get("Symbol") or "").upper() for r in rows}
+        symbols={str(row.get("symbol") or "").upper() for row in rows}
         symbols.discard("")
+        if not symbols:
+            raise HTTPException(422,"Market CSV needs a symbol column.")
         for symbol in symbols:
-            subset=[r for r in rows if str(r.get("symbol") or r.get("Symbol") or "").upper()==symbol]
+            subset=[row for row in rows if str(row.get("symbol") or "").upper()==symbol]
             valid,invalid=validate_rows(subset,symbol,source)
+            invalid_count+=len(invalid)
             for row in valid:
-                payload=dict(row,import_source_url=source_url)
-                writes.append({"dataset":dataset,"symbol":symbol,"observation_date":row["session_date"],
-                    "source":source,"source_group":"csv_import","quality_status":"single_source",
+                payload=dict(row,import_source_url=source_url,licence_reference=licence_reference)
+                writes.append({
+                    "dataset":dataset,"symbol":symbol,
+                    "observation_date":row["session_date"],"record_key":row["session_date"],
+                    "source":source,"source_group":"csv_import",
+                    "quality_status":"single_source",
                     "quality_flags":["manual_csv_import_not_cross_verified"],
-                    "licence_reference":licence_reference,"payload":payload})
-                writes.append({"dataset":dataset,"symbol":symbol,"observation_date":row["session_date"],
-                    "source":"ORBIT_CONSENSUS","source_group":"consensus","quality_status":"single_source",
-                    "quality_flags":["manual_import_not_independently_verified"],
-                    "licence_reference":licence_reference,"payload":payload})
+                    "licence_reference":licence_reference,"payload":payload
+                })
             for item in invalid:
                 raw=item["raw"] if isinstance(item["raw"],dict) else {"value":str(item["raw"])}
-                writes.append({"dataset":dataset,"symbol":symbol,
-                    "observation_date":str(raw.get("date") or raw.get("Date") or "")[:10],
-                    "source":source+"_quarantine","source_group":"csv_import","quality_status":"invalid",
-                    "quality_flags":item["flags"],"licence_reference":licence_reference,"payload":raw})
+                obs=str(raw.get("session_date") or raw.get("date") or "")[:10]
+                writes.append({
+                    "dataset":dataset,"symbol":symbol,"observation_date":obs,
+                    "record_key":obs+":"+stable_key(raw),
+                    "source":source+"_quarantine","source_group":"csv_import",
+                    "quality_status":"invalid","quality_flags":item["flags"],
+                    "licence_reference":licence_reference,"payload":raw
+                })
     else:
         for row in rows:
-            symbol=str(row.get("symbol") or row.get("Symbol") or "INDIA").upper()
-            obs=(row.get("period_end") or row.get("quarter_end") or row.get("event_date") or row.get("year") or "")
-            writes.append({"dataset":dataset,"symbol":symbol,"observation_date":str(obs)[:10],
-                "source":source,"source_group":"csv_import","quality_status":"imported_unverified",
-                "quality_flags":["schema_imported_check_values_and_dataset_licence"],
-                "licence_reference":licence_reference,"payload":row})
+            symbol=str(row.get("symbol") or "INDIA").upper()
+            obs=str(row.get("period_end") or row.get("quarter_end")
+                    or row.get("event_date") or row.get("year") or "")
+            if dataset=="events":
+                key=stable_key(row)
+            elif dataset=="macro_context":
+                key=str(row.get("indicator_code") or row.get("indicator") or "macro")+":"+obs
+            else:
+                key=obs or stable_key(row)
+            payload=dict(row,import_source_url=source_url,licence_reference=licence_reference)
+            writes.append({
+                "dataset":dataset,"symbol":symbol,"observation_date":obs[:10],
+                "record_key":key,"source":source,"source_group":"csv_import",
+                "quality_status":"imported_unverified",
+                "quality_flags":["schema_imported_values_and_dataset_licence_need_review"],
+                "licence_reference":licence_reference,"payload":payload
+            })
     saved=db.save_records(writes)
-    return {"saved":saved,"dataset":dataset,"source":source,"source_url":source_url,
-            "note":"Rows are tagged with the licence reference supplied; verify the dataset's own licence metadata and values."}
-
+    return {
+        "saved":saved,"invalid_rows":invalid_count,"dataset":dataset,
+        "source":source,"source_url":source_url,"licence_reference":licence_reference,
+        "note":"Imported market prices stay source-labelled and are not inserted into the verified consensus series. Other imported records remain unverified until reviewed."
+    }
 
 HTML="""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ORBIT | Private Research</title><style>
 :root{color-scheme:dark;--bg:#080b17;--panel:#111a2a;--line:#2b3852;--ink:#f2efe5;--muted:#a0aec3;--violet:#aa98ff;--gold:#d5be87}
