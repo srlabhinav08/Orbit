@@ -257,6 +257,9 @@ def _user_tables(db):
         db.execute("""CREATE TABLE IF NOT EXISTS snapshots (
           id BIGSERIAL PRIMARY KEY, symbol TEXT NOT NULL, title TEXT NOT NULL,
           payload JSONB NOT NULL, created_at TEXT NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS practice_portfolio (
+          id BIGSERIAL PRIMARY KEY, symbol TEXT NOT NULL, buy_price REAL NOT NULL,
+          quantity REAL NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)""")
     else:
         db.execute("""CREATE TABLE IF NOT EXISTS watchlist (
           symbol TEXT PRIMARY KEY, note TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL)""")
@@ -270,6 +273,9 @@ def _user_tables(db):
         db.execute("""CREATE TABLE IF NOT EXISTS snapshots (
           id INTEGER PRIMARY KEY AUTOINCREMENT, symbol TEXT NOT NULL, title TEXT NOT NULL,
           payload TEXT NOT NULL, created_at TEXT NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS practice_portfolio (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, symbol TEXT NOT NULL, buy_price REAL NOT NULL,
+          quantity REAL NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)""")
 
 
 def _now():
@@ -334,6 +340,38 @@ def delete_alert(alert_id):
         _user_tables(db)
         cur = db.execute("DELETE FROM price_alerts WHERE id=%s" if DATABASE_URL else "DELETE FROM price_alerts WHERE id=?",
                          (int(alert_id),))
+        return int(cur.rowcount or 0)
+
+
+def list_portfolio(symbol=None):
+    with connect() as db:
+        _user_tables(db)
+        if symbol:
+            rows = db.execute("SELECT * FROM practice_portfolio WHERE upper(symbol)=upper(%s) ORDER BY created_at DESC, id DESC" if DATABASE_URL
+                              else "SELECT * FROM practice_portfolio WHERE upper(symbol)=upper(?) ORDER BY created_at DESC, id DESC",
+                              (symbol.strip().upper(),)).fetchall()
+        else:
+            rows = db.execute("SELECT * FROM practice_portfolio ORDER BY created_at DESC, id DESC").fetchall()
+    return [dict(r) for r in rows]
+
+
+def add_portfolio(symbol, buy_price, quantity=0, note=""):
+    with connect() as db:
+        _user_tables(db)
+        if DATABASE_URL:
+            db.execute("INSERT INTO practice_portfolio(symbol,buy_price,quantity,note,created_at) VALUES(%s,%s,%s,%s,%s)",
+                       (symbol.strip().upper(), float(buy_price), float(quantity or 0), str(note or ""), _now()))
+        else:
+            db.execute("INSERT INTO practice_portfolio(symbol,buy_price,quantity,note,created_at) VALUES(?,?,?,?,?)",
+                       (symbol.strip().upper(), float(buy_price), float(quantity or 0), str(note or ""), _now()))
+    return {"symbol": symbol.strip().upper(), "buy_price": float(buy_price), "quantity": float(quantity or 0)}
+
+
+def delete_portfolio(entry_id):
+    with connect() as db:
+        _user_tables(db)
+        cur = db.execute("DELETE FROM practice_portfolio WHERE id=%s" if DATABASE_URL else "DELETE FROM practice_portfolio WHERE id=?",
+                         (int(entry_id),))
         return int(cur.rowcount or 0)
 
 
