@@ -13,7 +13,7 @@ services:
       - key: ORBIT_USERNAME
         value: "owner"
       - key: ORBIT_PASSWORD
-        sync: false
+        generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: ORBIT_DB_PATH
