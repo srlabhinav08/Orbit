@@ -85,7 +85,7 @@ class RetrievalAgent:
                     for item in invalid:
                         raw = item["raw"] if isinstance(item["raw"], dict) else {"value": str(item["raw"])}
                         obs = str(raw.get("date") or raw.get("session_date") or "")[:10]
-                        writes.append(record("market_daily", symbol, obs, src, group, raw, "invalid", item["flags"], licence))
+                        writes.append(record("market_daily", symbol, obs, src+"_quarantine", group, raw, "invalid", item["flags"], licence))
                 for row, state, flags in consensus:
                     writes.append(record("market_daily", symbol, row["session_date"], "ORBIT_CONSENSUS",
                                           "consensus", row, state, flags,
@@ -117,7 +117,7 @@ class RetrievalAgent:
             summaries.append({
                 "symbol": symbol, "tejhq_rows": len(tej_valid), "yahoo_rows": len(yahoo_valid),
                 "github_archive_rows": len(github_valid), "consensus_rows": len(consensus),
-                "conflict_dates": sum(1 for _, state, _ in consensus if state == "conflict"),
+                "conflict_dates": sum(1 for state, _ in status_map.get("tejhq", {}).values() if state == "conflict"),
                 "invalid_tejhq_rows": len(tej_invalid), "invalid_yahoo_rows": len(yahoo_invalid),
                 "fundamental_periods": len(yahoo_data[1]) if yahoo_data and "financials" in datasets else 0,
                 "tejhq_actions": len(normalize_tej_actions(symbol, tej_actions)) if tej_data else 0,
