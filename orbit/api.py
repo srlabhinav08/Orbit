@@ -293,7 +293,12 @@ svg{width:100%;height:190px;background:#0b1220;border-radius:10px}.tabs{display:
 </section>
 
 <section class="panel">
-  <h2>4 · Import a licensed CSV</h2>
+  <div class="section-title"><h2>4 · Data sources and usage limits</h2><span class="badge">PERSONAL RESEARCH ONLY</span></div>
+  <div id="sourceCatalog" class="columns"><p class="muted">Loading the source catalogue…</p></div>
+</section>
+
+<section class="panel">
+  <h2>5 · Import a licensed CSV</h2>
   <p class="muted small">Daily prices, financial statements, shareholding, corporate events and macro observations can be imported. Every import records its source and licence reference. Imported prices remain source-labelled and do not enter the verified consensus series automatically.</p>
   <form id="importForm">
     <div class="controls">
@@ -315,7 +320,7 @@ svg{width:100%;height:190px;background:#0b1220;border-radius:10px}.tabs{display:
 </section>
 
 <section class="panel">
-  <h2>5 · Source health and acquisition history</h2>
+  <h2>6 · Source health and acquisition history</h2>
   <pre id="status">Loading…</pre>
 </section>
 
@@ -437,5 +442,15 @@ document.querySelector("#importForm").onsubmit=async function(event){
     await refresh();
   }catch(error){document.querySelector("#importResult").textContent=error.message}
 };
+async function loadSourceCatalog(){
+  try{
+    const catalog=await api("/api/source-catalog");
+    const sources=(catalog.market_data||[]).concat(catalog.macro||[]);
+    document.querySelector("#sourceCatalog").innerHTML=sources.map(function(item){
+      return "<article class='metric'><b>"+esc(item.name)+"</b><div class='key'>"+esc(item.access)+"</div><p class='muted small'>"+esc(item.note||item.datasets||"")+"</p><a class='small' href='"+esc(item.terms)+"' target='_blank' rel='noopener'>Terms and source details</a></article>";
+    }).join("");
+  }catch(error){document.querySelector("#sourceCatalog").textContent=error.message}
+}
+loadSourceCatalog();
 refresh();
 </script></body></html>"""
