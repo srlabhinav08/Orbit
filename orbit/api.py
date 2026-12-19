@@ -196,8 +196,17 @@ async def import_csv(dataset:str=Form(...),source:str=Form(...),source_url:str=F
     else:
         for row in rows:
             symbol=str(row.get("symbol") or "INDIA").upper()
+            supplied_date=str(row.get("period_end") or row.get("quarter_end")
+                               or row.get("event_date") or row.get("session_date")
+                               or row.get("year") or "")
+            if dataset=="financials":
+                row.setdefault("period_end", supplied_date)
+            elif dataset=="ownership":
+                row.setdefault("quarter_end", supplied_date)
+            elif dataset=="events":
+                row.setdefault("event_date", supplied_date)
             obs=str(row.get("period_end") or row.get("quarter_end")
-                    or row.get("event_date") or row.get("year") or "")
+                    or row.get("event_date") or row.get("year") or supplied_date)
             if dataset=="events":
                 key=stable_key(row)
             elif dataset=="macro_context":
