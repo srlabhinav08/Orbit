@@ -29,6 +29,13 @@ class ConnectorRegistry:
         self._connectors.append(connector)
 
     def eligible(self, dataset: Dataset) -> list[Connector]:
-        return [c for c in self._connectors if dataset in c.policy.datasets
-                and c.policy.authorised and c.policy.may_store
-                and c.policy.may_display_to_tenant]
+        # ORBIT's research pipeline derives metrics from acquired data. A source
+        # must explicitly permit derived use before the agent can retrieve it.
+        return [
+            connector for connector in self._connectors
+            if dataset in connector.policy.datasets
+            and connector.policy.authorised
+            and connector.policy.may_store
+            and connector.policy.may_derive
+            and connector.policy.may_display_to_tenant
+        ]

@@ -111,6 +111,17 @@ class DerivedMetric(BaseModel):
     quality_flags: list[str] = Field(default_factory=list)
 
 
+class MacroObservation(BaseModel):
+    country_code: str
+    country: str
+    indicator_code: str
+    indicator: str
+    year: int
+    value: float | None
+    unit: str | None = None
+    decimal_places: int | None = None
+
+
 class AcquisitionRequest(BaseModel):
     tenant_id: str
     symbols: list[str] = Field(min_length=1)
