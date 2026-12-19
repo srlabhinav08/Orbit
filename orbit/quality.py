@@ -47,7 +47,12 @@ def normalize_bar(row,symbol,source):
         flags.append("negative_volume")
     if out["volume"] is not None and not out["volume"].is_integer():
         flags.append("non_integer_volume")
+    if out["delivery_quantity"] is not None and out["delivery_quantity"] < 0:
+        flags.append("negative_delivery_quantity")
+    if out["delivery_pct"] is not None and not 0 <= out["delivery_pct"] <= 100:
+        flags.append("delivery_pct_out_of_range")
     out["volume"]=int(out["volume"]) if out["volume"] is not None and out["volume"]>=0 else None
+    out["delivery_quantity"]=int(out["delivery_quantity"]) if out["delivery_quantity"] is not None and out["delivery_quantity"]>=0 else None
     return out,flags
 
 
@@ -57,6 +62,9 @@ def validate_rows(rows,symbol,source):
         row,flags=normalize_bar(raw,symbol,source)
         if row is None or flags:
             invalid.append({"raw":raw,"flags":flags})
+            continue
+        if row["session_date"] in valid:
+            invalid.append({"raw":raw,"flags":["duplicate_session_date"]})
             continue
         valid[row["session_date"]]=row
     return list(valid.values()),invalid
