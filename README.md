@@ -73,9 +73,9 @@ Optional free TejHQ key: set TEJHQ_API_KEY to unlock delivery quantity and deliv
 
 ## Database and deployment
 
-SQLite is stored at data/orbit.sqlite3 by default. Change the path with ORBIT_DB_PATH. Keep a private backup of the database and do not commit it to this public Git repository.
+SQLite is stored at data/orbit.sqlite3 by default for local development. For durable private cloud storage, set DATABASE_URL to a PostgreSQL connection string (for example a free Neon Postgres project). ORBIT uses PostgreSQL automatically when DATABASE_URL is present; otherwise it uses SQLite. The current Neon Free tier includes 1 GB of storage, 100 compute-hours per project per month and 5 GB of monthly egress; compute scales to zero after five minutes idle. Quotas can suspend database access until the next billing cycle if exceeded. Check current terms before relying on the free tier. Keep the connection string secret and never commit it to this public Git repository.
 
-The included Render Blueprint keeps the existing service name and changes its start command to orbit.api:app. Set ORBIT_USERNAME and ORBIT_PASSWORD in Render; TEJHQ_API_KEY is optional.
+The included Render Blueprint keeps the existing service name and changes its start command to orbit.api:app. Set ORBIT_USERNAME and ORBIT_PASSWORD in Render; TEJHQ_API_KEY is optional. For persistent cloud storage, add DATABASE_URL as a secret containing your private Postgres connection string. Without DATABASE_URL, Render uses a SQLite file on its ephemeral free filesystem and saved data may be lost when the service is replaced or reset.
 
 Important hosting limitation: Render's free web-service filesystem is ephemeral. This SQLite database can be lost when the service is replaced or its filesystem is reset. A durable cloud database or persistent disk must be separately configured; ORBIT does not pretend that a free ephemeral filesystem is durable storage. Until durable storage is attached, export/back up your private database before redeployments.
 
