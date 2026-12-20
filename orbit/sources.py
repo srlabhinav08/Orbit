@@ -379,6 +379,12 @@ async def github_stock_directory(exchange="nse"):
     return cached
 
 
+def peek_stock_directory(exchange="nse"):
+    """Last downloaded NSE/BSE directory held in memory — no network call.
+    Empty list if the directory has not been loaded yet in this process."""
+    return _DIR_CACHE.get(str(exchange or "nse").lower(), (0.0, []))[1]
+
+
 async def world_bank_macro():
     import httpx
     indicators = {

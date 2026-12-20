@@ -19,7 +19,9 @@ def connect():
     if DATABASE_URL:
         import psycopg
         from psycopg.rows import dict_row
-        return psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        # connect_timeout: never let an unreachable/stalled database hang the app forever
+        # (a hung connect at startup is what keeps uvicorn from opening its port).
+        return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=15)
     db = sqlite3.connect(db_path(), timeout=30)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA journal_mode=WAL")

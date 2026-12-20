@@ -25,9 +25,28 @@ security=HTTPBasic()
 agent=RetrievalAgent()
 
 
+# Boot state: the DB schema is prepared in a BACKGROUND thread so uvicorn opens its
+# port and answers /health immediately. A slow or unreachable database can never
+# block the deploy's health check again; failures are reported in /health.
+import threading as _threading
+_boot = {"db": "starting", "error": None}
+_boot_log = logging.getLogger("uvicorn.error")
+
+
+def _init_db_bg():
+    try:
+        db.init_db()
+        _boot["db"] = "ready"
+        _boot_log.info("ORBIT: database ready")
+    except Exception as exc:  # keep the app up; pages will show the error
+        _boot["db"] = "failed"
+        _boot["error"] = (type(exc).__name__ + ": " + str(exc))[:300]
+        _boot_log.error("ORBIT: database init failed: %s", _boot["error"])
+
+
 @app.on_event("startup")
 def startup():
-    db.init_db()
+    _threading.Thread(target=_init_db_bg, name="orbit-db-init", daemon=True).start()
 
 
 def require_owner(credentials:HTTPBasicCredentials=Depends(security)):
@@ -52,7 +71,8 @@ class AcquireRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status":"ok","service":"orbit-private","version":"1.0.0"}
+    return {"status":"ok","service":"orbit-private","version":"1.0.0",
+            "db":_boot["db"],"db_error":_boot["error"]}
 
 
 @app.get("/",response_class=HTMLResponse)
@@ -332,6 +352,402 @@ def _peer_ratios(symbol):
 @app.get("/api/peers/{symbol}")
 def peers(symbol:str,user:str=Depends(require_owner)):
     return _peer_ratios(symbol)
+
+
+# --- ORBIT v3 · across-stocks tools: filter (screen), compare, events radar ---
+
+def _inr_amount(v, p):
+    """Statement amounts in rupees. Rows tagged amount_unit='INR' are raw rupees
+    (Yahoo/GitHub libraries); Screener exports and untagged rows are already crore."""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return v if str((p or {}).get("amount_unit") or "").upper() == "INR" else v * 1e7
+
+
+def _fund_row(symbol):
+    """One compact fundamentals row for a stored stock, from stored statements +
+    latest stored close only. Same formulas as /api/peers; anything missing stays
+    None — never guessed."""
+    from .healthbars import _financial_periods, _latest_ratios, _sector_of
+    s = str(symbol or "").strip().upper()
+    periods = _financial_periods(s)
+    lr = _latest_ratios(periods) if periods else {}
+    px = chg = None
+    try:
+        from .features import _series
+        rows = _series(s)
+    except Exception:
+        rows = []
+    if rows:
+        def _px(r):
+            v = r.get("adj_close") if r.get("adj_close") is not None else r.get("close")
+            try:
+                return float(v) if v is not None else None
+            except (TypeError, ValueError):
+                return None
+        last = _px(rows[-1])
+        prev = _px(rows[-2]) if len(rows) > 1 else None
+        px = round(last, 2) if last is not None else None
+        chg = round((last / prev - 1) * 100, 2) if (last is not None and prev) else None
+
+    def _sum_inr(items, key):
+        vals = [_inr_amount(p.get(key), p) for p in items]
+        return sum(vals) if items and all(v is not None for v in vals) else None
+
+    def _ttm(key):
+        q = [p for p in periods if p.get("period_type") == "quarterly" and p.get(key) is not None][-4:]
+        v = _sum_inr(q, key) if len(q) == 4 else None
+        if v is not None:
+            return v
+        y = [p for p in periods if p.get("period_type") == "yearly" and p.get(key) is not None]
+        if y:
+            return _inr_amount(y[-1].get(key), y[-1])
+        return _inr_amount(periods[-1].get(key), periods[-1]) if periods else None
+
+    def _growth(key):
+        """Latest 4 quarters vs the 4 before (needs 8 quarters), else last full year vs the year before."""
+        q = [p for p in periods if p.get("period_type") == "quarterly" and _inr_amount(p.get(key), p) is not None]
+        if len(q) >= 8:
+            a = _sum_inr(q[-8:-4], key)
+            b = _sum_inr(q[-4:], key)
+            if a and b is not None and a > 0:
+                return round((b / a - 1) * 100, 2)
+        y = [p for p in periods if p.get("period_type") == "yearly" and _inr_amount(p.get(key), p) is not None]
+        if len(y) >= 2:
+            a = _inr_amount(y[-2].get(key), y[-2])
+            b = _inr_amount(y[-1].get(key), y[-1])
+            if a and b is not None and a > 0:
+                return round((b / a - 1) * 100, 2)
+        return None
+
+    def _r2(v):
+        try:
+            return round(float(v), 2) if v is not None else None
+        except (TypeError, ValueError):
+            return None
+
+    latest = periods[-1] if periods else {}
+    rev = _inr_amount(latest.get("revenue"), latest)
+    shares = None
+    for p in reversed(periods):
+        try:
+            if p.get("shares_outstanding"):
+                shares = float(p.get("shares_outstanding"))
+                break
+        except (TypeError, ValueError):
+            continue
+    pat_ttm = _ttm("net_profit")
+    equity = _inr_amount(latest.get("equity"), latest)
+    debt = _inr_amount(latest.get("total_debt"), latest)
+    mcap = (px * shares) if (px and shares) else None
+    co, sector = "", ""
+    for item in db.get_records("instruments", s, limit=10):
+        p = item.get("payload") or {}
+        if not co and p.get("company_name"):
+            co = p["company_name"]
+        if not sector and p.get("sector"):
+            sector = p["sector"]
+    return {
+        "symbol": s, "company": co, "sector": sector or (_sector_of(s) or ""),
+        "period_end": lr.get("period_end"), "periods": len(periods),
+        "has_financials": bool(periods),
+        "last_close": px, "change_1d_pct": chg,
+        "revenue_cr": _r2(rev / 1e7) if rev is not None else None,
+        "net_profit_cr": _r2(pat_ttm / 1e7) if pat_ttm is not None else None,
+        "revenue_growth_pct": _growth("revenue"),
+        "pat_growth_pct": _growth("net_profit"),
+        "operating_margin_pct": _r2(lr.get("operating_margin_pct")),
+        "net_margin_pct": _r2(lr.get("net_margin_pct")),
+        "debt_to_revenue": _r2(lr.get("debt_to_revenue")),
+        "ocf_to_net_profit": _r2(lr.get("ocf_to_net_profit")),
+        "roe_pct": _r2(pat_ttm / equity * 100) if (pat_ttm is not None and equity and equity > 0) else None,
+        "debt_to_equity": _r2(debt / equity) if (debt is not None and equity and equity > 0) else None,
+        "pe": _r2(mcap / pat_ttm) if (mcap and pat_ttm and pat_ttm > 0) else None,
+        "pb": _r2(mcap / equity) if (mcap and equity and equity > 0) else None,
+    }
+
+
+def _fnum(v):
+    try:
+        x = float(str(v).strip())
+        return x if x == x else None
+    except (TypeError, ValueError):
+        return None
+
+
+# (query param, row field, wording, direction, unit)
+_SCREEN_RULES = [
+    ("roe_min", "roe_pct", "ROE at least", "min", "%"),
+    ("opm_min", "operating_margin_pct", "Operating margin at least", "min", "%"),
+    ("npm_min", "net_margin_pct", "Net margin at least", "min", "%"),
+    ("rev_growth_min", "revenue_growth_pct", "Revenue growth at least", "min", "%"),
+    ("pat_growth_min", "pat_growth_pct", "Profit growth at least", "min", "%"),
+    ("ocfpat_min", "ocf_to_net_profit", "Cash backing (OCF÷PAT) at least", "min", "×"),
+    ("dtr_max", "debt_to_revenue", "Debt ÷ revenue at most", "max", "×"),
+    ("de_max", "debt_to_equity", "Debt ÷ equity at most", "max", "×"),
+    ("pe_max", "pe", "P/E at most", "max", ""),
+]
+
+
+@app.get("/api/screen")
+def screen(roe_min: str = Query(""), opm_min: str = Query(""), npm_min: str = Query(""),
+           rev_growth_min: str = Query(""), pat_growth_min: str = Query(""), ocfpat_min: str = Query(""),
+           dtr_max: str = Query(""), de_max: str = Query(""), pe_max: str = Query(""),
+           sector: str = Query("", max_length=60), q: str = Query("", max_length=40),
+           user: str = Depends(require_owner)):
+    """Filter YOUR stored stocks by simple rules. Uses only stored statements/prices.
+    A stock lacking a figure needed by an active rule is left out and counted —
+    never guessed."""
+    raw = {"roe_min": roe_min, "opm_min": opm_min, "npm_min": npm_min,
+           "rev_growth_min": rev_growth_min, "pat_growth_min": pat_growth_min,
+           "ocfpat_min": ocfpat_min, "dtr_max": dtr_max, "de_max": de_max, "pe_max": pe_max}
+    active = []
+    for param, field, wording, direction, unit in _SCREEN_RULES:
+        x = _fnum(raw.get(param))
+        if x is not None:
+            active.append({"param": param, "field": field, "label": wording,
+                           "direction": direction, "unit": unit, "value": x})
+    sector_w = (sector or "").strip().casefold()
+    text_w = (q or "").strip().upper()
+    rows, missing, with_fin, sectors = [], 0, 0, set()
+    for s in db.distinct_symbols():
+        try:
+            if not db.get_records("financials", s, limit=1):
+                continue
+            row = _fund_row(s)
+        except Exception:
+            continue
+        if not row.get("has_financials"):
+            continue
+        with_fin += 1
+        if row.get("sector"):
+            sectors.add(row["sector"])
+        if sector_w and sector_w not in (row.get("sector") or "").casefold():
+            continue
+        if text_w and text_w not in (row.get("symbol", "") + " " + (row.get("company") or "")).upper():
+            continue
+        ok, lacks = True, False
+        for f in active:
+            v = row.get(f["field"])
+            if v is None:
+                lacks = True
+                ok = False
+                break
+            if f["direction"] == "min" and not (v >= f["value"]):
+                ok = False
+                break
+            if f["direction"] == "max" and not (v <= f["value"]):
+                ok = False
+                break
+        if ok:
+            rows.append(row)
+        elif lacks:
+            missing += 1
+    rows.sort(key=lambda r: (-(r.get("roe_pct") or -1e9), r["symbol"]))
+    if not active and not sector_w and not text_w:
+        rows.sort(key=lambda r: r["symbol"])
+    return {"rows": rows, "count": len(rows), "with_financials": with_fin,
+            "excluded_missing_data": missing, "filters": active,
+            "sectors": sorted(sectors),
+            "note": "Only stocks with statements stored in Neon are checked. A stock missing a figure for an active rule is left out and counted separately — nothing is estimated."}
+
+
+@app.get("/api/compare")
+def compare(symbols: str = Query(""), user: str = Depends(require_owner)):
+    """Side-by-side figures for 2–4 stored stocks (fundamentals + stored price story).
+    The screen only marks which side is higher/lower in each row — not a recommendation."""
+    syms = []
+    for part in re.split(r"[,\s]+", (symbols or "").strip()):
+        p = part.strip().upper()
+        if p and p not in syms:
+            syms.append(p)
+    if len(syms) < 2:
+        raise HTTPException(400, "Pick at least two stocks to compare, e.g. ?symbols=TCS,INFY")
+    syms = syms[:4]
+    out = []
+    for s in syms:
+        try:
+            row = _fund_row(s)
+        except Exception as exc:
+            row = {"symbol": s, "error": str(exc)[:200]}
+        try:
+            ov = _overview_row(s) if db.get_records("market_daily", s, limit=1) else None
+        except Exception:
+            ov = None
+        if ov:
+            for k in ("last_session", "return_1m_pct", "return_3m_pct", "rsi_14",
+                      "volatility_20d", "ai_score", "ai_verdict", "sessions"):
+                row[k] = ov.get(k)
+            if row.get("last_close") is None:
+                row["last_close"] = ov.get("last_close")
+            if not row.get("company"):
+                row["company"] = ov.get("company") or ""
+        out.append(row)
+    return {"symbols": [r["symbol"] for r in out], "stocks": out,
+            "note": "Every figure comes from statements, prices and instruments already stored for these symbols. Missing stays “—” — nothing is estimated."}
+
+
+@app.get("/api/abnormality/{symbol}")
+def abnormality(symbol: str, user: str = Depends(require_owner)):
+    """The “bubble”: transparent rules over stored statements/prices/peers that flag
+    unusual readings. Not a prediction, not a probability of returns, not advice."""
+    from .abnormality import abnormality_report
+    return abnormality_report(symbol)
+
+
+@app.get("/api/momentum-model/{symbol}")
+def momentum_model_endpoint(symbol: str, horizon: int = Query(20, ge=5, le=60),
+                            user: str = Depends(require_owner)):
+    """ORBIT Momentum Model — logistic regression trained at request time on the price
+    history stored in Neon, self-checked on later unseen dates. Research only."""
+    from .momentum_model import momentum_model
+    return momentum_model(symbol, horizon=horizon)
+
+
+# --- Block 6 · Quant lab (awesome-quant libraries: empyrical-reloaded + backtesting) ---
+@app.get("/api/quant/risk/{symbol}")
+def quant_risk(symbol: str, user: str = Depends(require_owner)):
+    from .quant import risk_stats
+    return risk_stats(symbol)
+
+
+@app.get("/api/quant/backtest/{symbol}")
+def quant_backtest(symbol: str, rule: str = Query("sma_cross"), fast: int = Query(20, ge=2, le=120),
+                   slow: int = Query(50, ge=3, le=250), cost_bps: float = Query(10.0, ge=0.0, le=100.0),
+                   user: str = Depends(require_owner)):
+    from .quant import backtest
+    return backtest(symbol, rule=rule, fast=fast, slow=slow, cost_bps=cost_bps)
+
+
+@app.get("/api/quant/kalman/{symbol}")
+def quant_kalman(symbol: str, obs_noise: float = Query(None), trend_noise: float = Query(None),
+                 user: str = Depends(require_owner)):
+    from .quant import kalman_filter
+    return kalman_filter(symbol, obs_noise=obs_noise, trend_noise=trend_noise)
+
+
+@app.get("/api/quant/position-size")
+def quant_position_size(portfolio_value: float = Query(0, ge=0), risk_pct: float = Query(1, ge=0, le=100),
+                        entry: float = Query(0, ge=0), stop: float = Query(0, ge=0),
+                        user: str = Depends(require_owner)):
+    from .quant import position_size
+    return position_size(portfolio_value, risk_pct, entry, stop)
+
+
+# ORBIT's default "fit" rules for the suggestions shortlist: (row field, min/max, threshold, wording)
+_SUGGESTION_RULES = [
+    ("roe_pct", "min", 12.0, "ROE at least 12%"),
+    ("operating_margin_pct", "min", 8.0, "Operating margin at least 8%"),
+    ("debt_to_revenue", "max", 1.5, "Debt ÷ revenue at most 1.5×"),
+    ("ocf_to_net_profit", "min", 0.7, "Cash backing (OCF÷PAT) at least 0.7×"),
+    ("revenue_growth_pct", "min", 0.0, "Revenue growing"),
+    ("pat_growth_pct", "min", 0.0, "Profit growing"),
+]
+
+
+@app.get("/api/suggestions")
+def suggestions(limit: int = Query(8, ge=1, le=24), user: str = Depends(require_owner)):
+    """Stocks that best fit ORBIT's default quality rules among those stored, each with
+    its abnormality check attached. A shortlist to research — not a recommendation
+    and not a prediction."""
+    from .abnormality import abnormality_report
+    out = []
+    for s in db.distinct_symbols():
+        try:
+            if not db.get_records("financials", s, limit=1):
+                continue
+            row = _fund_row(s)
+            if not row.get("has_financials"):
+                continue
+            rep = abnormality_report(s)
+        except Exception:
+            continue
+        passed = checked = unknown = 0
+        failed = []
+        for field, direction, thr, wording in _SUGGESTION_RULES:
+            v = row.get(field)
+            if v is None:
+                unknown += 1
+                continue
+            checked += 1
+            ok = (v >= thr) if direction == "min" else (v <= thr)
+            if ok:
+                passed += 1
+            else:
+                failed.append(wording)
+        row["rules_passed"] = passed
+        row["rules_checked"] = checked
+        row["rules_unknown"] = unknown
+        row["rules_failed"] = failed
+        row["fit_pct"] = (round(passed / checked * 100) if checked else None)
+        mom = rep.get("momentum") or {}
+        row["abnormality"] = {"score": rep.get("score"), "band": rep.get("band"), "flags": rep.get("flags"),
+                              "ran": rep.get("ran"), "coverage_pct": rep.get("coverage_pct"),
+                              "verdict": rep.get("verdict"), "flags_list": rep.get("flags_list"),
+                              "momentum_score": mom.get("score"), "momentum_label": mom.get("label")}
+        row["_rank"] = (-passed, rep.get("score") if rep.get("score") is not None else 50,
+                        -(row.get("roe_pct") if row.get("roe_pct") is not None else -999))
+        out.append(row)
+    out.sort(key=lambda r: r["_rank"])
+    for r in out:
+        r.pop("_rank", None)
+    return {"rows": out[:int(limit)], "considered": len(out),
+            "rules": [{"field": f, "direction": d, "threshold": t, "label": l} for f, d, t, l in _SUGGESTION_RULES],
+            "note": "Ranked by how many of ORBIT's default quality rules each stored stock passes, then by fewer flagged "
+                    "abnormalities. A shortlist to research — not a recommendation and not a prediction."}
+
+
+@app.get("/api/events/radar")
+def events_radar(days_back: int = Query(120, ge=7, le=730), days_ahead: int = Query(180, ge=7, le=730),
+                 user: str = Depends(require_owner)):
+    """Corporate events stored for every stock in Neon: dated ahead (upcoming) and
+    recent past. Free sources mostly store past dividends/splits only — ORBIT never
+    invents future dates, so 'upcoming' can be empty."""
+    from datetime import date, timedelta
+    today = date.today()
+    lo, hi = today - timedelta(days=int(days_back)), today + timedelta(days=int(days_ahead))
+    known = set(db.distinct_symbols())
+    names = {}
+    try:
+        for item in db.get_records("instruments", limit=50000):
+            p = item.get("payload") or {}
+            s = str(p.get("symbol") or item.get("symbol") or "").upper()
+            if s and p.get("company_name") and s not in names:
+                names[s] = p["company_name"]
+    except Exception:
+        names = {}
+    upcoming, recent, undated = [], [], 0
+    seen = set()
+    for r in db.get_records("events", limit=5000):
+        p = r.get("payload") or {}
+        s = str(r.get("symbol") or p.get("symbol") or "").upper()
+        if known and s not in known:
+            continue
+        d = str(p.get("event_date") or r.get("observation_date") or "")[:10]
+        try:
+            dd = date.fromisoformat(d)
+        except Exception:
+            undated += 1
+            continue
+        etype = str(p.get("event_type") or "corporate_action")
+        title = str(p.get("title") or etype.replace("_", " ").capitalize())
+        key = (s, d, etype, title)
+        if key in seen:
+            continue
+        seen.add(key)
+        item = {"symbol": s, "company": names.get(s, ""), "date": d, "type": etype, "title": title,
+                "amount": p.get("amount"), "ratio": p.get("ratio"), "source": r.get("source") or "",
+                "days": (dd - today).days}
+        if lo <= dd <= hi:
+            (upcoming if dd >= today else recent).append(item)
+    upcoming.sort(key=lambda x: x["date"])
+    recent.sort(key=lambda x: x["date"], reverse=True)
+    return {"today": today.isoformat(), "upcoming": upcoming[:200], "recent": recent[:200],
+            "counts": {"upcoming": len(upcoming), "recent": len(recent), "skipped_undated": undated},
+            "window": {"days_back": int(days_back), "days_ahead": int(days_ahead)},
+            "note": "Every event row stored for your stocks inside the window. Free sources usually carry past dividends/splits only — ORBIT does not invent future dates, so “Upcoming” stays empty when nothing dated ahead is stored."}
 
 
 @app.get("/api/heatmap")

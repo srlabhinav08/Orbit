@@ -423,6 +423,70 @@ TERMS = {
         "guide": "Higher is better: roughly 70+ means strong cash conversion, below 45 means profits often fail to show up as cash — worth a closer look.",
         "direction": "up", "bands": [25, 45, 65, 80], "unit": "/100", "metric": None,
     },
+    # ---------------- quant lab (Block 6) ----------------
+    "sharpe": {
+        "title": "Sharpe ratio",
+        "definition": "How much return a stock (or strategy) delivered for each unit of bumpiness it put you through. A higher Sharpe means smoother gains; a negative Sharpe means the average return was negative.",
+        "formula": "average daily return ÷ standard deviation of daily returns × √252  (0% risk-free rate assumed in ORBIT)",
+        "guide": "Very rough reading: below 0 means the average return was negative over the stored period; 0–0.5 is weak, 0.5–1 is decent, above 1 is strong for a single stock. It is computed from the stored closes only and can change completely if a different period is stored.",
+        "direction": "context", "bands": None, "unit": "", "metric": None,
+    },
+    "sortino": {
+        "title": "Sortino ratio",
+        "definition": "Like the Sharpe ratio, but only down-days count as risk. Up-side swings don't get punished, so a stock that jumps up often isn't marked down for it.",
+        "formula": "average daily return ÷ downside deviation of daily returns × √252  (0% target return)",
+        "guide": "Same rough reading as Sharpe: negative is negative, above ~1 is strong. Sortino is usually higher than Sharpe for stocks that rally sharply.",
+        "direction": "context", "bands": None, "unit": "", "metric": None,
+    },
+    "max_drawdown": {
+        "title": "Max drawdown",
+        "definition": "The deepest fall from a peak to the following low, using stored closing prices. It answers: if you had bought at the worst peak, how far down were you at the worst moment?",
+        "formula": "(trough close ÷ earlier peak close) − 1, taking the worst pair in order",
+        "guide": "Shown as a negative %. Smaller (closer to 0) is gentler. A −40% drawdown means the price fell 40% from a high before recovering. The dates show when it happened.",
+        "direction": "context", "bands": None, "unit": "%", "metric": None,
+    },
+    "var95": {
+        "title": "Historical VaR-95 (1-day)",
+        "definition": "Value at Risk at 95%: the daily loss that was only exceeded in the worst 5% of stored sessions (about 1 day in 20). It is the 5th percentile of past daily returns.",
+        "formula": "5th percentile of the sorted daily returns (simple historical method)",
+        "guide": "Example: −2.3% means on 1 in 20 stored days the stock fell more than 2.3%. It is not a worst case — rare crashes can be far bigger than the 5th percentile.",
+        "direction": "context", "bands": None, "unit": "%", "metric": None,
+    },
+    "beta": {
+        "title": "Beta (vs NIFTY)",
+        "definition": "How much this stock tended to move when NIFTY moved 1%. Beta 1.2 means it moved about 1.2% for each 1% in the index; 0.8 means it was calmer than the market.",
+        "formula": "covariance(stock daily return, index daily return) ÷ variance(index daily return), on dates both are stored",
+        "guide": "Above 1 = more swingy than the market, below 1 = less swingy, negative = moved opposite to the market. ORBIT only computes it when NIFTY prices are stored in Neon; otherwise it stays “—”.",
+        "direction": "context", "bands": None, "unit": "", "metric": None,
+    },
+    "backtest": {
+        "title": "Backtest",
+        "definition": "Replaying a fixed rule on past stored prices to see what would have happened, with costs, and comparing it with simply buying and holding. It is research on the past, not a promise.",
+        "formula": "equity_t = equity_(t−1) × (1 + position_t × return_t − cost × |position_t − position_(t−1)|); signal at day t uses only data up to day t−1",
+        "guide": "Always look at it next to buy & hold over the same period. A rule that beat holding in one stock's past often does not repeat; one stock is a tiny sample.",
+        "direction": "context", "bands": None, "unit": "", "metric": None,
+    },
+    "sma_cross": {
+        "title": "SMA crossover rule (20 vs 50)",
+        "definition": "A classic trend rule: stay invested while the 20-session average price is above the 50-session average, and sit in cash when it drops below. The averages are computed only from prices known before the trade.",
+        "formula": "hold if SMA(fast) > SMA(slow) at the previous close, else cash; the change is filled on the next session",
+        "guide": "It tends to capture long trends but gets whipsawed in sideways markets, paying costs each time it switches. ORBIT shows the number of trades and the cost you set so the churn is visible.",
+        "direction": "context", "bands": None, "unit": "", "metric": None,
+    },
+    "kalman": {
+        "title": "Kalman filter (fair line + drift)",
+        "definition": "A running estimate of where the price 'should' be (the fair line) and which way it is drifting, updated a little each day. It trusts a single noisy close less and a persistent move more.",
+        "formula": "predict level = level + slope; gap = close − level; K = uncertainty ÷ (uncertainty + observation noise); level += K × gap; slope += K' × gap",
+        "guide": "z-score shows how surprising today's close is: about 0 is normal, beyond ±2 is unusual for this stock's own noise. Price above the line with rising drift = the filter sees an up-trend; it lags turning points and never predicts.",
+        "direction": "context", "bands": None, "unit": "", "metric": None,
+    },
+    "position_size": {
+        "title": "Position size",
+        "definition": "How many shares to buy so that, if the stop-loss price is hit, the loss equals a fixed small % of your portfolio (for example 1–2%).",
+        "formula": "quantity = floor((portfolio × risk% ÷ 100) ÷ |entry price − stop price|)",
+        "guide": "Smaller stops allow bigger positions for the same risk. It is arithmetic only — a gap-down can jump past your stop and lose more than planned.",
+        "direction": "context", "bands": None, "unit": "", "metric": None,
+    },
 }
 
 # Labels as they appear on the screen -> glossary key.
@@ -468,6 +532,15 @@ ALIASES = {
     "vs nifty 3m (pp)": "vs_nifty",
     "momentum": "sc_momentum", "quality": "sc_quality", "value": "sc_value", "sc_growth": "sc_growth",
     "stock health": "stock_health", "bankruptcy risk": "bankruptcy_risk", "cash flow": "cash_flow_bar",
+    # quant lab
+    "sharpe ratio": "sharpe", "sortino ratio": "sortino", "sortino": "sortino",
+    "max drawdown": "max_drawdown", "drawdown": "max_drawdown", "mdd": "max_drawdown",
+    "var": "var95", "var-95": "var95", "var95": "var95", "value at risk": "var95", "historical var": "var95",
+    "beta": "beta", "backtest": "backtest", "backtesting": "backtest",
+    "sma crossover": "sma_cross", "sma cross": "sma_cross", "crossover": "sma_cross", "golden cross": "sma_cross",
+    "kalman": "kalman", "kalman filter": "kalman", "fair line": "kalman",
+    "position size": "position_size", "position sizing": "position_size", "position-size": "position_size",
+    "quant lab": "backtest",
 }
 
 # ORBIT variable names (Block 2) that map onto a glossary term for industry averages.
@@ -766,6 +839,12 @@ def _term_summary(info, ql):
 # so put the more specific phrases first.
 # ---------------------------------------------------------------------------
 NAV_TARGETS = [
+    # v3 · across-stocks pages (open from anywhere)
+    (["compare stocks", "compare page", "comparison page", "stock comparison", "compare stocks page", "compare"], "page", "compare", "Compare stocks"),
+    (["filter stocks", "filter my stocks", "stock filter", "filter page", "filter"], "page", "filter", "Filter your stocks"),
+    (["events radar", "event radar", "corporate events", "events calendar", "dividend calendar", "events page"], "page", "events", "Events radar"),
+    (["abnormality", "abnormalities", "unusual activity", "unusual readings", "anomaly", "anomalies", "red flags", "the bubble", "bubble"], "goto", "abnBody", "Abnormality check (the bubble)"),
+    (["suggested stocks", "stock suggestions", "suggest stocks", "suggestions", "suggested"], "page", "filter", "Find stocks (filter & suggestions)"),
     (["key stats", "key stats at a glance", "snapshot tiles"], "goto", "keyStats", "Key stats at a glance"),
     (["ai insights", "insights"], "goto", "aiInsights", "AI Insights"),
     (["performance", "52 week", "day range"], "goto", "perfBody", "Performance"),
@@ -788,6 +867,9 @@ NAV_TARGETS = [
     (["operations map", "operation map", "where is the company", "location", "hq"], "goto", "opsBody", "Operations map"),
     (["events", "dividends", "corporate actions", "splits"], "goto", "eventsWrap", "Events"),
     (["ask about a topic", "topic connection", "news about", "newsletters", "news", "headlines"], "goto", "topicQ", "News & newsletter AI"),
+    (["kalman filter", "kalman", "fair line"], "goto", "kalmanCard", "Kalman filter (Quant lab, Block 6)"),
+    (["quant lab", "quant finance", "quant", "risk stats", "risk statistics", "strategy backtest", "backtest", "position size", "position sizing"], "goto", "quantBody", "Quant lab (Block 6)"),
+    (["momentum model", "orbit momentum model", "the model", "probability bubble", "model bubble"], "goto", "abnBody", "Abnormality check & momentum model"),
     (["kronos", "ai models", "other models", "models"], "goto", "kronosResult", "AI models (Kronos)"),
     (["import csv", "import", "upload", "screener file", "csv"], "goto", "impFile", "Import a CSV (Block 6)"),
     (["notes", "note", "my notes"], "goto", "noteText", "Your notes"),
@@ -842,12 +924,129 @@ def _nav_request(q):
     return None
 
 
+# Everyday company names → NSE ticker (stable naming facts, used only to match
+# what the user typed in the compare chat; the NSE directory covers everything else).
+_NAME_ALIASES = {
+    "tcs": "TCS", "tata consultancy": "TCS", "tata consultancy services": "TCS",
+    "infosys": "INFY", "infy": "INFY", "wipro": "WIPRO", "hcl": "HCLTECH", "hcl tech": "HCLTECH",
+    "hcltech": "HCLTECH", "hcl technologies": "HCLTECH", "tech mahindra": "TECHM", "ltimindtree": "LTIM",
+    "reliance": "RELIANCE", "ril": "RELIANCE", "reliance industries": "RELIANCE",
+    "hdfc bank": "HDFCBANK", "icici bank": "ICICIBANK", "icici": "ICICIBANK", "hdfc": "HDFCBANK",
+    "sbi": "SBIN", "state bank": "SBIN", "state bank of india": "SBIN", "axis bank": "AXISBANK",
+    "kotak": "KOTAKBANK", "kotak bank": "KOTAKBANK", "kotak mahindra bank": "KOTAKBANK",
+    "itc": "ITC", "larsen": "LT", "l&t": "LT", "larsen and toubro": "LT", "larsen & toubro": "LT",
+    "airtel": "BHARTIARTL", "bharti airtel": "BHARTIARTL", "bajaj finance": "BAJFINANCE",
+    "maruti": "MARUTI", "maruti suzuki": "MARUTI", "tata motors": "TATAMOTORS", "tata steel": "TATASTEEL",
+    "sun pharma": "SUNPHARMA", "asian paints": "ASIANPAINT", "nestle": "NESTLEIND", "nestle india": "NESTLEIND",
+    "hul": "HINDUNILVR", "hindustan unilever": "HINDUNILVR", "ntpc": "NTPC", "ongc": "ONGC",
+    "power grid": "POWERGRID", "coal india": "COALINDIA", "adani enterprises": "ADANIENT",
+    "adani ports": "ADANIPORTS", "titan": "TITAN", "titan company": "TITAN", "ultratech": "ULTRACEMCO",
+    "ultratech cement": "ULTRACEMCO", "dr reddy": "DRREDDY", "dr reddys": "DRREDDY", "cipla": "CIPLA",
+    "divis": "DIVISLAB", "divis lab": "DIVISLAB", "bajaj auto": "BAJAJ-AUTO", "hero motocorp": "HEROMOTOCO",
+    "m&m": "M&M", "mahindra": "M&M", "tata consumer": "TATACONSUM", "vedanta": "VEDL", "jsw steel": "JSWSTEEL",
+    "hindalco": "HINDALCO", "grasim": "GRASIM", "indusind": "INDUSINDBK", "bank of baroda": "BANKBARODA",
+    "pnb": "PNB", "punjab national bank": "PNB", "canara bank": "CANBK", "yes bank": "YESBANK",
+}
+
+_CMP_WORD = _re.compile(r"\b(compare|comparison|versus|vs\.?|v/s)\b", _re.I)
+_CMP_SPLIT = _re.compile(r"\s*(?:,|&|\band\b|\bwith\b|\bvs\.?\b|\bversus\b|\bv/s\b|\bagainst\b|\bto\b)\s*", _re.I)
+
+
+def _resolve_stock(part, raw_part=None):
+    """Turn a typed name or ticker ("tcs", "infosys", "HDFC Bank") into an NSE symbol.
+    Uses stored symbols + the NSE directory already held in memory (loaded by the
+    home-page autofill); falls back to the typed word as a ticker only when the
+    user typed it in capitals (e.g. INFY). Returns None if it cannot be matched."""
+    w = (part or "").strip().lower()
+    if not w or len(w) > 40:
+        return None
+    clean = _re.sub(r"[^A-Z0-9&.\-]", "", w.upper())
+    if not clean:
+        return None
+    alias_key = _re.sub(r"\s+", " ", _re.sub(r"[^a-z0-9& ]+", " ", w)).strip()
+    alias_key = _re.sub(r"\s+(ltd|limited|shares?|stock)$", "", alias_key).strip()
+    if alias_key in _NAME_ALIASES:
+        return _NAME_ALIASES[alias_key]
+    try:
+        from . import db as _db
+        known = set(_db.distinct_symbols()) | {x["symbol"].upper() for x in _db.list_watchlist()}
+    except Exception:
+        _db, known = None, set()
+    directory = []
+    try:
+        from .sources import peek_stock_directory
+        directory = peek_stock_directory("nse") or []
+    except Exception:
+        directory = []
+    names = {str(d.get("symbol") or "").upper(): (d.get("name") or "") for d in directory if d.get("symbol")}
+    all_syms = set(names) | known
+    if clean in all_syms and len(clean) >= 2:
+        return clean
+    words = [x for x in _re.split(r"[^a-z0-9]+", w) if len(x) >= 2]
+    if not words:
+        return None
+    cands = []
+    for sym, nm in names.items():
+        ln = (nm or "").lower()
+        if ln and all(x in ln for x in words):
+            cands.append((len(ln), sym))
+    if not cands and _db is not None:
+        try:
+            for item in _db.get_records("instruments", limit=50000):
+                p = item.get("payload") or {}
+                sym = str(p.get("symbol") or item.get("symbol") or "").upper()
+                ln = str(p.get("company_name") or "").lower()
+                if sym and ln and all(x in ln for x in words):
+                    cands.append((len(ln), sym))
+        except Exception:
+            pass
+    if cands:
+        cands.sort()
+        return cands[0][1]
+    original = (raw_part if raw_part is not None else part) or ""
+    if original.strip().isupper() and 2 <= len(clean) <= 12 and " " not in original.strip():
+        return clean
+    return None
+
+
+def _compare_request(q):
+    """Return a list of resolved symbols if the message is a compare request
+    ("compare TCS vs Infosys", "TCS vs INFY", "compare HCL and Wipro"), else None.
+    An empty list means compare intent was detected but fewer than two stocks matched."""
+    text = (q or "").strip()
+    if not text or not _CMP_WORD.search(text):
+        return None
+    body = _re.sub(r"^\s*(please\s+|can you\s+|could you\s+)?(compare|comparison of|comparison between|comparison|versus|vs\.?)?\s*", "", text, flags=_re.I)
+    parts = _CMP_SPLIT.split(body)
+    syms = []
+    for part in parts:
+        part = _re.sub(r"^\s*(compare|comparison of|between|stocks? of|stock|shares? of|share of)\s+", "", part.strip(), flags=_re.I)
+        part = _re.sub(r"\s+(stocks?|shares?|please)\s*$", "", part, flags=_re.I).strip(" ?!.")
+        if not part or len(part) > 40:
+            continue
+        s = _resolve_stock(part, part)
+        if s and s not in syms:
+            syms.append(s)
+    return syms[:4]
+
+
 def answer_question(question, symbol=None, key=None, value=None, label=None):
     """Mini chat reply. Returns {"answer", "term", "suggestions"}.
     Everything comes from the glossary + stored data — nothing is invented."""
     q = (question or "").strip()
     ql = q.lower()
     suggestions = []
+
+    # 0) compare request: "compare TCS vs Infosys" → open the Compare page with both filled in
+    cmp_syms = _compare_request(q)
+    if cmp_syms and len(cmp_syms) >= 2:
+        label_c = " vs ".join(cmp_syms)
+        return {"answer": "Opening the side-by-side comparison of %s. It highlights which side is higher or lower in each row — it doesn't say which one to buy." % label_c,
+                "term": None,
+                "nav": {"kind": "page", "target": "compare", "query": ",".join(cmp_syms), "label": "Compare " + label_c},
+                "suggestions": [{"label": "Compare TCS vs INFY", "q": "compare TCS vs INFY"},
+                                {"label": "Filter my stocks", "q": "open filter stocks"},
+                                {"label": "Events radar", "q": "open events radar"}]}
 
     # 1) navigation first: "open charts", "show shareholding", "open TCS", "go home"
     nav = _nav_request(q)
@@ -864,6 +1063,102 @@ def answer_question(question, symbol=None, key=None, value=None, label=None):
                 "suggestions": [{"label": "Open charts", "q": "open charts"},
                                 {"label": "Show shareholding", "q": "show shareholding"},
                                 {"label": "Go home", "q": "go home"}]}
+
+    # compare intent, but could not match two stocks
+    if cmp_syms is not None and len(cmp_syms) < 2:
+        return {"answer": "To compare, give me two or three stocks — tickers work best, like “compare TCS vs INFY”, or open the Compare page and pick them from your stored stocks.",
+                "term": None,
+                "suggestions": [{"label": "Compare TCS vs INFY", "q": "compare TCS vs INFY"},
+                                {"label": "Open compare page", "q": "open compare stocks"},
+                                {"label": "Filter my stocks", "q": "open filter stocks"}]}
+
+    # 0b) in-app model / abnormality bubble / momentum reading — answers come ONLY from
+    #     the in-app rules and the model trained on stored data, never from an LLM.
+    _wants_model = any(w in ql for w in ("model say", "model says", "what does the model", "momentum model",
+                                          "the model", "model probability", "model predict", "model's probability",
+                                          "model bubble", "probability bubble", "probability that", "the probability",
+                                          "what is the probability", "probability of", "model think"))
+    _wants_abn = any(w in ql for w in ("flagged", "why unusual", "why is it unusual", "why is it flagged",
+                                        "red flag", "abnormalit", "bubble say", "bubble mean", "the bubble",
+                                        "unusual reading", "unusualness"))
+    _wants_mom = any(w in ql for w in ("momentum reading", "what is the momentum", "what's the momentum",
+                                        "momentum now", "current momentum", "its momentum", "trend reading",
+                                        "what is the trend", "what's the trend", "how is the trend"))
+    _advice_words = ("should i", "buy or sell", "target price", "will it go up", "will it rise", "will it fall")
+    if _wants_model and not any(w in ql for w in _advice_words):
+        if not symbol:
+            return {"answer": "Open a stock page first, then ask me again — the momentum model scores the stock you are looking at, using all the price history stored in ORBIT.",
+                    "term": None,
+                    "suggestions": [{"label": "Open TCS", "q": "open TCS"}, {"label": "Filter my stocks", "q": "open filter stocks"}]}
+        try:
+            from .momentum_model import momentum_model as _mm
+            m = _mm(symbol)
+        except Exception:
+            m = {"available": False, "note": "The momentum model could not run right now."}
+        if not m.get("available"):
+            return {"answer": "The momentum model can't give a reading for %s yet: %s" % (symbol, m.get("note") or "not enough stored history."),
+                    "term": None,
+                    "suggestions": [{"label": "Why is it flagged unusual?", "q": "why is it flagged unusual"},
+                                    {"label": "Open quant lab", "q": "open quant lab"}]}
+        mi = m.get("model") or {}
+        caveat = m.get("caveat") or ("On later dates the model never saw, it got %.1f%% right vs %.1f%% for always guessing the majority direction (%+.1f percentage points)."
+                                      % (mi.get("test_hit_rate_pct", 0), mi.get("test_base_rate_pct", 0), mi.get("edge_pp", 0)))
+        pushes = [("%s (%s)" % (i["label"], i["push"])) for i in (m.get("inputs") or [])[:4] if i.get("push") != "neutral"]
+        ans = ("The ORBIT Momentum Model reads %s as “%s” — %.1f%% probability of being higher in about %d sessions. "
+               "%s It was trained only on price history stored in ORBIT (%d examples from %d stocks). %s "
+               "This is a research reading, not a forecast, not a guarantee and not advice."
+               % (symbol, m.get("lean") or "—", m.get("probability_pct") or 0, m.get("horizon_sessions") or 20,
+                  caveat, (m.get("trained_on") or {}).get("examples", 0), (m.get("trained_on") or {}).get("stocks", 0),
+                  ("Biggest inputs: " + ", ".join(pushes) + ".") if pushes else "No input pushed strongly either way."))
+        return {"answer": ans, "term": None,
+                "suggestions": [{"label": "Why is it flagged unusual?", "q": "why is it flagged unusual"},
+                                {"label": "What is the momentum?", "q": "what is the momentum?"},
+                                {"label": "What is a Kalman filter?", "q": "What is a Kalman filter?"}]}
+    if _wants_abn and not any(w in ql for w in ("open ", "show ", "go to", "take me")):
+        if not symbol:
+            return {"answer": "Open a stock page and I'll explain its abnormality bubble — the 9 transparent rules that check stored numbers for unusual readings. You can also say “open abnormality”.",
+                    "term": None,
+                    "suggestions": [{"label": "Open TCS", "q": "open TCS"}, {"label": "What does the model say?", "q": "what does the model say?"}]}
+        try:
+            from .abnormality import abnormality_report as _ar
+            a = _ar(symbol)
+        except Exception:
+            a = {}
+        if a.get("score") is None:
+            return {"answer": "Not enough stored data to run the abnormality check on %s yet — only %s check(s) could run and at least 3 are needed. Store more statements and prices first." % (symbol, a.get("ran", 0)),
+                    "term": None, "suggestions": [{"label": "Open quant lab", "q": "open quant lab"}]}
+        flagged = [c for c in (a.get("checks") or []) if c.get("status") == "flag"]
+        unk = [c for c in (a.get("checks") or []) if c.get("status") == "unknown"]
+        if flagged:
+            fl = "; ".join("%s: %s" % (c.get("title"), c.get("display")) for c in flagged[:6])
+            msg = ("%s scores %d/100 on unusualness (“%s”) — %d of %d checks that ran were flagged: %s. "
+                   "%d check(s) could not run because the stored data is missing. It is a look-closer aid built from stored data, "
+                   "not a prediction of price moves and not advice."
+                   % (symbol, a.get("score"), a.get("band") or "—", len(flagged), a.get("ran", 0), fl, len(unk)))
+        else:
+            msg = ("%s scores %d/100 on unusualness (“%s”). None of the %d checks that ran were flagged%s. "
+                   "That means nothing looked out of the ordinary in the stored numbers — not that the stock is good or bad."
+                   % (symbol, a.get("score"), a.get("band") or "—", a.get("ran", 0),
+                      (" (%d check(s) could not run — data missing)" % len(unk)) if unk else ""))
+        return {"answer": msg, "term": None,
+                "suggestions": [{"label": "What does the model say?", "q": "what does the model say?"},
+                                {"label": "What is the momentum?", "q": "what is the momentum?"}]}
+    if _wants_mom and symbol:
+        try:
+            from .abnormality import _momentum as _mo
+            from .quant import _series as _qs
+            mo = _mo([c for _, c in _qs(symbol)])
+        except Exception:
+            mo = {}
+        if mo.get("available"):
+            comps = "; ".join("%s %s" % (c.get("label"), c.get("display")) for c in (mo.get("components") or [])[:5])
+            return {"answer": "The momentum reading for %s is “%s” (score %s/100). Components: %s. It describes the trend in stored prices over the past months — it is not a forecast. For a model-based probability, ask “what does the model say?”."
+                              % (symbol, mo.get("label"), mo.get("score"), comps),
+                    "term": None,
+                    "suggestions": [{"label": "What does the model say?", "q": "what does the model say?"},
+                                    {"label": "Why is it flagged unusual?", "q": "why is it flagged unusual"}]}
+        return {"answer": "Not enough stored price history to read momentum for %s yet. Store the stock first (💾 Store in Neon)." % symbol,
+                "term": None, "suggestions": [{"label": "Open quant lab", "q": "open quant lab"}]}
 
     # advice questions are politely declined — ORBIT is research, not advice
     if _has(ql, "should i buy", "should i sell", "buy or sell", "is it a buy", "is it a sell",

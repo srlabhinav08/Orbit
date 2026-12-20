@@ -326,6 +326,87 @@ details[open]>summary::after{content:"⌃"}
 .hb-verdict.s2{background:#141c14;color:#cfe6a8;border:1px solid #2a3a22}
 .hb-verdict.s1{background:#1d1a10;color:#f0d7a0;border:1px solid #40310f}
 .hb-verdict.s0{background:#1e120e;color:#ffb39b;border:1px solid #4a2216}
+/* ===== v3 · tools pages (filter / compare / events) + abnormality bubble ===== */
+.tools-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tools-row button{background:rgba(17,19,24,.85);border:1px solid var(--line2);color:#cfd3dc;border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+.tools-row button:hover{border-color:var(--accent);color:#fff}
+.abn-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;margin-top:6px;white-space:nowrap}
+.abn-badge i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.abn-badge.quiet{background:#0d1f19;color:#9fe8c9;border:1px solid #1c3d31}
+.abn-badge.watch{background:#1d1a10;color:#f0d7a0;border:1px solid #40310f}
+.abn-badge.unusual{background:#1e120e;color:#ffb39b;border:1px solid #4a2216}
+.abn-badge.unknown{background:#14161b;color:#9aa1ad;border:1px solid #262a33}
+.abn-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:8px 0 4px}
+.bub-zone{flex:0 0 auto;width:132px;height:132px;display:flex;align-items:center;justify-content:center;position:relative}
+.bub{width:112px;height:112px;border-radius:50%;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:bubFloat 4.2s ease-in-out infinite;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.bub::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.34),rgba(255,255,255,.05) 42%,transparent 62%);pointer-events:none}
+.bub b{font-size:30px;line-height:1;color:#fff;letter-spacing:-.02em}
+.bub span{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.85);margin-top:4px;font-weight:700}
+.bub small{font-size:10px;color:rgba(255,255,255,.72);margin-top:2px}
+.bub.quiet{background:radial-gradient(circle at 34% 28%,#2fe6a3,#0f8a60 58%,#083a2c)}
+.bub.watch{background:radial-gradient(circle at 34% 28%,#ffc65c,#c07a14 58%,#4a2c07)}
+.bub.unusual{background:radial-gradient(circle at 34% 28%,#ff9a6b,#c94a1c 58%,#4d1707)}
+.bub.unknown{background:radial-gradient(circle at 34% 28%,#5a6272,#333946 58%,#16181d)}
+.bub-ring{position:absolute;width:128px;height:128px;border-radius:50%;border:1px dashed rgba(139,108,255,.35);animation:bubSpin 18s linear infinite}
+@keyframes bubFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes bubSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.bub,.bub-ring{animation:none}}
+.abn-side{flex:1 1 240px;min-width:200px}
+.abn-verdict{font-size:14.5px;line-height:1.5;color:#e8e9ee}
+.abn-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.abn-chip{font-size:11.5px;border:1px solid var(--line2);background:rgba(17,19,24,.85);border-radius:999px;padding:3px 10px;color:#c3c8d2}
+.mom{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(13,15,19,.7)}
+.mom-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mom-label{font-size:15px;font-weight:800}
+.mom-track{position:relative;height:8px;border-radius:99px;margin-top:10px;background:linear-gradient(90deg,#ff6b3d 0%,#8d8f96 45%,#8b6cff 55%,#16c784 100%)}
+.mom-mark{position:absolute;top:-5px;width:3px;height:18px;border-radius:2px;background:#fff;transform:translateX(-50%);box-shadow:0 0 0 2px rgba(0,0,0,.55)}
+.mom-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:6px}
+.mom-comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
+.mom-comp{font-size:12px;background:rgba(17,19,24,.8);border:1px solid var(--line);border-radius:10px;padding:6px 9px;color:#aeb3bd}
+.mom-comp b{display:block;color:#fff;font-size:13px}
+.abn-list{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.abn-row{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:rgba(12,13,17,.65);font-size:13px}
+.abn-row.flag{border-color:#4a2216;background:rgba(36,18,10,.55)}
+.abn-row.unknown{opacity:.72}
+.abn-ic{flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.abn-ic.flag{background:#3a1a10;color:#ffb39b}
+.abn-ic.ok{background:#0d1f19;color:#7fe0ba}
+.abn-ic.unknown{background:#1a1d24;color:#8a92a0}
+.abn-row .t{font-weight:700;color:#fff;font-size:13.5px}
+.abn-row .d{color:#aeb3bd;font-size:12.5px;line-height:1.5;margin-top:2px}
+.abn-row .v{font-size:12.5px;font-weight:700;color:#e7e4ff;white-space:nowrap;margin-left:auto;padding-left:8px}
+/* tools pages */
+.pg{max-width:1080px;margin:0 auto;padding:8px 4px 60px}
+.pg h2{font-size:26px;margin:0 0 4px}
+.tool-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:12px 0}
+.tool-fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#aeb3bd}
+.tool-fld input,.tool-fld select{width:132px;background:#0d0f14;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;color:#fff;font-size:13px}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.presets button{background:rgba(17,19,24,.9);border:1px solid var(--line2);color:#d5d8df;border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer}
+.presets button:hover{border-color:var(--accent);color:#fff}
+.tbl-wrap{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:14px}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:680px}
+table.tbl th{position:sticky;top:0;background:#101218;color:#9aa1ad;font-weight:600;text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.tbl td{padding:9px 10px;border-bottom:1px solid #14161b;text-align:right;white-space:nowrap}
+table.tbl th:first-child,table.tbl td:first-child{text-align:left}
+table.tbl tr:last-child td{border-bottom:0}
+table.tbl tbody tr:hover{background:rgba(139,108,255,.06)}
+table.tbl td.best{color:#7fe0ba;font-weight:800;background:rgba(22,199,132,.08)}
+.symbtn{background:none;border:0;color:#fff;font:inherit;font-weight:800;cursor:pointer;padding:0;text-align:left}
+.symbtn:hover{color:#c9b8ff}
+.cmp-btn{background:rgba(17,19,24,.9);border:1px solid var(--line2);color:#c9b8ff;border-radius:999px;padding:4px 10px;font-size:11.5px;cursor:pointer;flex:0 0 auto;margin-left:8px}
+.cmp-btn:hover,.cmp-btn.on{border-color:var(--accent);background:rgba(60,48,128,.55);color:#fff}
+.ev-day{font-size:12px;color:#c9b8ff;font-weight:700;min-width:92px;flex:0 0 auto}
+.ev-days{font-size:11px;color:var(--dim)}
+/* quant lab: engineering explanations + charts */
+.q-algo{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:rgba(11,12,15,.6);padding:8px 12px}
+.q-algo summary{cursor:pointer;font-size:12.5px;color:#c9b8ff;font-weight:700}
+.q-algo .qa-plain{font-size:13px;color:#e3e5ea;margin:8px 0 4px;line-height:1.55}
+.q-algo ol{margin:6px 0 6px 18px;padding:0;font-size:12.5px;color:#aeb3bd;line-height:1.65}
+.q-algo code{display:block;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#c9b8ff;background:rgba(139,108,255,.08);border-radius:8px;padding:6px 8px;margin:6px 0;white-space:pre-wrap;word-break:break-word}
+.q-algo .qa-meta{font-size:11.5px;color:var(--dim);margin-top:4px}
+svg.qchart{width:100%;height:auto;display:block;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:rgba(10,11,14,.68)}
+.abn-sub{font-size:13.5px;font-weight:800;color:#c9b8ff;margin:16px 0 4px;letter-spacing:.02em}
 </style></head><body>
 <div class="orbit-bg" aria-hidden="true">
 <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
@@ -355,7 +436,18 @@ details[open]>summary::after{content:"⌃"}
   </div>
   <div id="recGrid" class="rec-grid"><p class="small">Loading…</p></div>
   <div id="recFallback" class="rec-grid"></div>
+  <div class="tools-row">
+    <button id="toolFilter" type="button">🔎 Filter &amp; suggestions</button>
+    <button id="toolCompare" type="button">⚖ Compare stocks</button>
+    <button id="toolEvents" type="button">📅 Events radar</button>
+  </div>
   <p class="powered">Personal research only, not investment advice · Data: TejHQ · Yahoo · GitHub Indian-market archive · World Bank · your own Screener export &amp; newsletters</p>
+</div>
+
+<!-- ============ TOOLS PAGES: filter/suggestions, compare, events radar ============ -->
+<div id="toolsView" class="hidden">
+  <div class="topnav"><button class="back" id="toolsBackBtn" aria-label="Home">←</button><span class="small" id="toolsCrumb">ORBIT / tools</span></div>
+  <div id="toolsHost" class="pg"></div>
 </div>
 
 <!-- ============ STOCK PAGE ============ -->
@@ -423,6 +515,7 @@ details[open]>summary::after{content:"⌃"}
       <p class="desc">The agent invents its own variables from prices, statements, ownership and newsletters, derives new ones with maths, then <b>measures</b> each variable's weight on history it did not learn from. Weak variables get ~zero weight — shown honestly.</p>
       <button class="ex-chip" data-topic="vars">✦ Explain this block</button>
       <div id="scoreBody"></div>
+      <div id="abnBody"></div>
       <div id="varsBody"><p class="small"><span class="spin"></span>ORBIT is building and weighing its variables…</p></div>
     </section>
 
@@ -486,6 +579,7 @@ details[open]>summary::after{content:"⌃"}
       <p class="desc">Add your own files — the Data Service verifies every row and labels its source, so imported prices are never silently merged into verified data. Your notes and trust summary live here.</p>
       <button class="ex-chip" data-topic="room">✦ Explain this block</button>
       <div id="trustBody"></div>
+      <div id="quantBody"></div>
       <label>Import a CSV (prices / statements / Screener export / newsletters)</label>
       <select id="impDataset">
         <option value="screener_financials">Screener export (wide table you exported yourself)</option>
@@ -652,9 +746,12 @@ function restoreBlockToStock(){
   if(host)host.innerHTML="";
 }
 function route(){
+  const mt=location.hash.match(/^#\/(filter|compare|events)(?:\?(.*))?$/);
   const mb=location.hash.match(/^#\/stock\/([^\/]+)\/([a-z]+)/);
   const m=location.hash.match(/^#\/stock\/([^\/]+)/);
-  if(mb){const sym=decodeURIComponent(mb[1]).toUpperCase();$("#homeView").classList.add("hidden");$("#blockView").classList.remove("hidden");$("#stockView").classList.add("hidden");currentSym=sym;renderStock(sym,true).then(()=>renderBlockPage(sym,mb[2]))}
+  const tv=$("#toolsView");if(tv)tv.classList.add("hidden");
+  if(mt){if(typeof restoreBlockToStock==="function")restoreBlockToStock();$("#blockView").classList.add("hidden");$("#stockView").classList.add("hidden");$("#homeView").classList.add("hidden");if(tv)tv.classList.remove("hidden");window.scrollTo({top:0});renderToolsPage(mt[1],mt[2]||"")}
+  else if(mb){const sym=decodeURIComponent(mb[1]).toUpperCase();$("#homeView").classList.add("hidden");$("#blockView").classList.remove("hidden");$("#stockView").classList.add("hidden");currentSym=sym;renderStock(sym,true).then(()=>renderBlockPage(sym,mb[2]))}
   else if(m){restoreBlockToStock();$("#blockView").classList.add("hidden");$("#homeView").classList.add("hidden");$("#stockView").classList.remove("hidden");renderStock(decodeURIComponent(m[1]).toUpperCase())}
   else{restoreBlockToStock();$("#blockView").classList.add("hidden");$("#stockView").classList.add("hidden");$("#homeView").classList.remove("hidden");loadRecommendations()}
 }
@@ -1083,7 +1180,7 @@ async function renderStock(sym,skipAuto){
   $("#exportLink").href="/api/export/"+encodeURIComponent(sym)+".csv";
   $("#stSub").innerHTML="<span class='spin'></span>Asking the ORBIT Data Service for "+esc(sym)+"…";
   $("#fundBody").innerHTML="<p class='small'><span class='spin'></span>Loading fundamentals…</p>";
-  ["#keyStats","#scoreBody","#watchBody","#techBody","#aiInsights","#perfBody","#fundGrid","#finPerfBody","#growthBody","#gapBody","#screenerBody","#holdingBody","#similarBody","#pivBody","#maBody","#dlvBody","#eventsWrap"].forEach(id=>{const e=$(id);if(e)e.innerHTML=""});
+  ["#keyStats","#scoreBody","#abnBody","#quantBody","#watchBody","#techBody","#aiInsights","#perfBody","#fundGrid","#finPerfBody","#growthBody","#gapBody","#screenerBody","#holdingBody","#similarBody","#pivBody","#maBody","#dlvBody","#eventsWrap"].forEach(id=>{const e=$(id);if(e)e.innerHTML=""});
   const _wb=$("#watchBody");if(_wb)_wb.innerHTML="<p class='small'><span class='spin'></span>Loading your watchlist…</p>";
   blockRows=[];
   $("#varsBody").innerHTML="<p class='small'><span class='spin'></span>Loading AI variables…</p>";
@@ -1160,6 +1257,8 @@ async function renderStock(sym,skipAuto){
   renderScreenerData(Array.isArray(F)?F:[]);
   renderHolding(A);
   renderSimilar();
+  renderAbnormality(sym);
+  renderQuant(sym);
   renderPivots();
   renderMovingAverages();
   renderDelivery();
@@ -1546,6 +1645,10 @@ async function renderSimilar(){
           "<span class='rt'><span class='price'>"+(px==null?"—":"₹"+fmt(px,2))+"</span><br><span class='chg2 "+(ch==null?"":(ch<0?"neg":"pos"))+"'>"+(ch==null?"price not stored":(ch>=0?"+":"")+fmt(ch,2)+"%")+"</span></span></button>";
       }).join("")+"</div>";
     host.querySelectorAll(".sim-row").forEach(b=>b.addEventListener("click",()=>openStock(b.dataset.sym)));
+    const cp=document.createElement("div");cp.className="presets";cp.style.marginTop="8px";
+    cp.innerHTML="<span class='small' style='align-self:center'>Compare "+esc(currentSym)+" with:</span>"+list.slice(0,4).map(p=>"<button type='button' data-sym='"+esc(p.symbol)+"'>⚖ "+esc(p.symbol)+"</button>").join("");
+    cp.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{location.hash="#/compare?symbols="+encodeURIComponent((currentSym||"")+","+b.dataset.sym)}));
+    host.appendChild(cp);
   }catch(e){host.innerHTML="<div class='sec'>Similar stocks</div><p class='small'>Peer list unavailable: "+esc(e.message)+"</p>"}
 }
 
@@ -1807,6 +1910,12 @@ async function openExplain(topic){
 function exRunNav(nav){
   try{
     if(!nav)return "";
+    if(nav.kind==="page"){
+      if(nav.target==="compare"){location.hash="#/compare"+(nav.query?"?symbols="+encodeURIComponent(nav.query):"");return "Opening the Compare page…";}
+      if(nav.target==="filter"){location.hash="#/filter";return "Opening Filter & suggestions…";}
+      if(nav.target==="events"){location.hash="#/events";return "Opening Events radar…";}
+      location.hash="#/";return "Opening the home page…";
+    }
     if(nav.kind==="home"){location.hash="#/";return "Opening the home page…";}
     if(nav.kind==="stock"){openStock(nav.symbol);return "Opening "+nav.symbol+"…";}
     if(nav.kind==="sub"){
@@ -2027,6 +2136,465 @@ async function renderWatchBlock(){
     host.innerHTML=h;
     host.querySelectorAll(".wl-row").forEach(b=>b.addEventListener("click",()=>openStock(b.dataset.sym)));
   }catch(e){host.innerHTML=sec+"<p class='small'>Watchlist unavailable: "+esc(e.message)+"</p>"}
+}
+
+/* ======================================================================
+   ORBIT v3 — abnormality bubble, momentum model, filter/suggestions,
+   compare, events radar, Quant lab (Block 6) with Kalman filter
+   ====================================================================== */
+const ABN_COLOR={quiet:"#16c784",watch:"#ffc65c",unusual:"#ff6b3d",unknown:"#8a92a0"};
+const ABN_SHORT={quiet:"Ordinary",watch:"Watch",unusual:"Unusual",unknown:"No data"};
+function abnBadge(a){
+  const band=(a&&a.band)||"unknown",score=(a&&a.score);
+  const col=ABN_COLOR[band]||ABN_COLOR.unknown;
+  const txt=(score==null?"Unusualness: ":"Unusualness "+score+" · ")+(ABN_SHORT[band]||"No data");
+  return "<span class='abn-badge "+band+"'><i style='background:"+col+"'></i>"+esc(txt)+"</span>";
+}
+function algoBox(algo){
+  if(!algo)return "";
+  const steps=(algo.steps||[]).map(s=>"<li>"+esc(s)+"</li>").join("");
+  return "<details class='q-algo'><summary>⚙ What this algorithm does — engineering explanation</summary>"+
+    "<div class='qa-plain'>"+esc(algo.plain||"")+"</div>"+
+    (steps?"<ol>"+steps+"</ol>":"")+
+    (algo.math?"<code>"+esc(algo.math)+"</code>":"")+
+    (algo.library?"<div class='qa-meta'>Library / method: "+esc(algo.library)+"</div>":"")+
+    (algo.limits?"<div class='qa-meta'>Limits: "+esc(algo.limits)+"</div>":"")+"</details>";
+}
+function orbiPresets(list){
+  return "<div class='presets' style='margin-top:8px'>"+list.map(x=>"<button type='button' data-orbi='"+esc(x.q)+"'>✦ "+esc(x.label)+"</button>").join("")+"</div>";
+}
+function askOrbi(q){
+  if(typeof exOpenShell==="function"){exOpenShell();exBody.innerHTML="<p class='small'>"+AI_NAME+" answers only from ORBIT's glossary, your stored data and its in-app models — never an outside LLM, never buy/sell advice.</p>";}
+  if(typeof exAsk==="function")exAsk(q);
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-orbi]");if(!b)return;e.preventDefault();askOrbi(b.dataset.orbi);
+});
+let toastT=null;
+function toast2(msg){const t=$("#toast");if(!t)return;t.textContent=msg;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2400)}
+
+/* ---------- Abnormality bubble + momentum + probability model (Block 2) ---------- */
+let abnSeq=0;
+async function renderAbnormality(sym){
+  const host=$("#abnBody");if(!host||!sym)return;
+  const seq=++abnSeq;
+  host.innerHTML="<div class='sec' style='margin-top:12px'>Abnormality check <span class='info' title='Transparent rules over stored statements, prices and peers'>i</span></div><p class='small'><span class='spin'></span>Running the unusualness rules and training the momentum model on your stored prices…</p>";
+  const [ra,rm]=await Promise.allSettled([api("/api/abnormality/"+encodeURIComponent(sym)),api("/api/momentum-model/"+encodeURIComponent(sym))]);
+  if(seq!==abnSeq||currentSym!==sym)return;
+  const a=ra.status==="fulfilled"?ra.value:null;
+  const m=rm.status==="fulfilled"?rm.value:null;
+  let h="<div class='sec' style='margin-top:12px;font-size:16px'>Abnormality check — the bubble <span class='info' title='Unusualness from 9 transparent rules over stored statements, prices and peers'>i</span></div>";
+  if(!a){
+    host.innerHTML=h+"<p class='small'>The abnormality check could not load"+(ra.reason?" ("+esc(ra.reason.message||"")+")":"")+". Nothing is estimated.</p>";
+    return;
+  }
+  const band=a.band||"unknown",score=a.score;
+  const peersN=Array.isArray(a.peers_used)?a.peers_used.length:Number(a.peers_used||0);
+  const bandWord=({quiet:"looks ordinary",watch:"worth a look",unusual:"unusual",unknown:"not enough data"})[band]||band;
+  h+="<div class='abn-wrap'><div class='bub-zone'><div class='bub-ring'></div><div class='bub "+band+"'><b>"+(score==null?"—":score)+"</b><span>"+(score==null?"no score":"unusualness")+"</span><small>"+esc(bandWord)+"</small></div></div>"+
+    "<div class='abn-side'><div class='abn-verdict'>"+esc(a.verdict||"")+"</div>"+
+    "<div class='abn-meta'><span class='abn-chip'>🚩 "+fmt(a.flags,0)+" flagged of "+fmt(a.ran,0)+" checks that ran</span>"+
+    "<span class='abn-chip'>📊 coverage "+fmt(a.coverage_pct,0)+"%</span>"+
+    (peersN?"<span class='abn-chip'>👥 "+fmt(peersN,0)+" same-sector peer(s) used</span>":"")+"</div>"+
+    orbiPresets([{label:"Why is it flagged unusual?",q:"why is it flagged unusual"},{label:"What does the model say?",q:"what does the model say?"}])+"</div></div>";
+
+  /* momentum reading */
+  const mo=a.momentum||{};
+  h+="<div class='abn-sub'>Momentum reading</div>";
+  if(mo.available){
+    const pos=Math.max(0,Math.min(100,Number(mo.score)||0));
+    const wwci=Array.isArray(mo.what_would_change_it)?mo.what_would_change_it.join(" "):(mo.what_would_change_it||"");
+    h+="<div class='mom'><div class='mom-head'><span class='mom-label'>"+esc(mo.label||"—")+"</span><span class='small'>score "+fmt(mo.score,0)+"/100 — describes the stored past, not a forecast</span></div>"+
+      "<div class='mom-track'><span class='mom-mark' style='left:"+pos+"%'></span></div><div class='mom-scale'><span>Strong downtrend</span><span>Sideways</span><span>Strong uptrend</span></div>"+
+      "<div class='mom-comps'>"+(mo.components||[]).map(c=>"<div class='mom-comp'>"+esc(c.label)+"<b>"+esc(c.display==null?"—":c.display)+"</b></div>").join("")+"</div>"+
+      (wwci?"<p class='small' style='margin-top:8px'><b>What would change this reading:</b> "+esc(wwci)+"</p>":"")+
+      (mo.note?"<p class='small' style='margin-top:6px'>"+esc(mo.note)+"</p>":"")+"</div>";
+  }else{
+    h+="<p class='small'>Momentum needs more stored price history"+(mo.note?" — "+esc(mo.note):".")+"</p>";
+  }
+
+  /* momentum model — probability bubble */
+  h+="<div class='abn-sub'>ORBIT Momentum Model — probability bubble <span class='info' title='Logistic regression trained at request time on price history stored in Neon, self-checked on later unseen dates'>i</span></div>";
+  if(m&&m.available){
+    const p=Number(m.probability_pct),mi=m.model||{},hs=m.horizon_sessions||mi.horizon_sessions||20;
+    const pb=p>=55?"quiet":(p<=45?"unusual":"watch");
+    h+="<div class='abn-wrap'><div class='bub-zone'><div class='bub-ring'></div><div class='bub "+pb+"'><b>"+fmt(p,1)+"%</b><span>higher</span><small>in ~"+fmt(hs,0)+" sessions</small></div></div>"+
+      "<div class='abn-side'><div class='abn-verdict'><b>"+esc(m.lean||"—")+"</b> — the model puts "+fmt(p,1)+"% on "+esc(sym)+" closing above ₹"+fmt(m.last_close,2)+" about "+fmt(hs,0)+" sessions from now.</div>"+
+      "<div class='abn-meta'><span class='abn-chip'>🎯 self-check hit-rate "+fmt(mi.test_hit_rate_pct,1)+"%</span><span class='abn-chip'>🎲 always-guess baseline "+fmt(mi.test_base_rate_pct,1)+"%</span><span class='abn-chip'>edge "+(mi.edge_pp==null?"—":(mi.edge_pp>=0?"+":"")+fmt(mi.edge_pp,1)+" pp")+"</span><span class='abn-chip'>trained on "+fmt((m.trained_on||{}).examples,0)+" examples · "+fmt((m.trained_on||{}).stocks,0)+" stocks</span></div>"+
+      (m.caveat?"<div class='warn' style='margin-top:8px'>"+esc(m.caveat)+"</div>":"")+
+      "<p class='small' style='margin-top:6px'>"+esc(m.note||"")+"</p></div></div>";
+    if(m.inputs&&m.inputs.length){
+      h+="<div class='mom-comps'>"+m.inputs.map(i=>"<div class='mom-comp'>"+(i.push==="up"?"▲ ":i.push==="down"?"▼ ":"• ")+esc(i.label)+"<b>"+esc(i.value)+" <span class='small'>pushes "+esc(i.push)+"</span></b></div>").join("")+"</div>";
+    }
+    h+=orbiPresets([{label:"What does the model say?",q:"what does the model say?"},{label:"What is the momentum?",q:"what is the momentum?"},{label:"Open quant lab",q:"open quant lab"}]);
+  }else{
+    h+="<div class='mom'><p class='small'>"+esc((m&&m.note)||"The momentum model is not available right now.")+"</p>"+
+      (m&&m.trained_on?"<p class='small'>Currently trained on "+fmt(m.trained_on.examples,0)+" examples from "+fmt(m.trained_on.stocks,0)+" stored stock(s). It only trains when there is enough stored price history to check itself honestly on later, unseen dates.</p>":"")+"</div>";
+  }
+
+  /* the rules */
+  const checks=a.checks||[];
+  h+="<div class='abn-sub'>The rules — "+checks.length+" checks, "+fmt(a.ran,0)+" could run</div><div class='abn-list'>"+checks.map(c=>{
+    const st=c.status==="flag"?"flag":(c.status==="ok"?"ok":"unknown");
+    const ic=st==="flag"?"!":(st==="ok"?"✓":"?");
+    return "<div class='abn-row "+st+"'><div class='abn-ic "+st+"'>"+ic+"</div><div style='flex:1;min-width:0'><div class='t'>"+esc(c.title||c.key)+"</div><div class='d'>"+esc(c.detail||"")+"</div></div><div class='v'>"+esc(c.display==null?"—":c.display)+"</div></div>";
+  }).join("")+"</div>";
+  h+="<p class='small' style='margin-top:8px'>"+esc(a.note||"")+"</p>";
+  host.innerHTML=h;
+}
+
+/* ---------- Quant lab (Block 6): risk · backtest · position size · Kalman ---------- */
+let quantSeq=0;
+async function renderQuant(sym){
+  const host=$("#quantBody");if(!host||!sym)return;
+  const seq=++quantSeq;
+  host.innerHTML="<div class='sec' style='margin-top:18px;font-size:16px'>Quant lab <span class='info' title='Risk stats & backtest use libraries from the awesome-quant list (empyrical-reloaded, backtesting) with a built-in fallback; Kalman filter is pure Python'>i</span></div>"+
+    "<p class='small'>Statistics, a rule backtest, a position-size calculator and a Kalman filter — computed ONLY from "+esc(sym)+"'s stored closes. Every card has a <b>⚙ engineering explanation</b> of what the algorithm does. Research, not advice.</p>"+
+    "<div class='mom' id='qRisk'><div class='small'><span class='spin'></span>Computing risk statistics…</div></div>"+
+    "<div class='mom' id='qBt' style='margin-top:10px'></div>"+
+    "<div class='mom' id='qPs' style='margin-top:10px'></div>"+
+    "<div class='mom' id='kalmanCard' style='margin-top:10px'><div class='small'><span class='spin'></span>Running the Kalman filter…</div></div>";
+  renderQRisk(sym,seq);renderQBacktestShell(sym,seq);renderQPositionShell(sym,seq);renderQKalman(sym,seq);
+}
+function qtile(label,key,v,dec,suffix){
+  return "<div class='mom-comp'>"+termBtn(label,key,typeof v==="number"?v:null,label)+"<b>"+(v==null||v===undefined?"—":fmt(v,dec)+(suffix||""))+"</b></div>";
+}
+async function renderQRisk(sym,seq){
+  const box=$("#qRisk");if(!box)return;
+  try{
+    const r=await api("/api/quant/risk/"+encodeURIComponent(sym));
+    if(seq!==quantSeq||currentSym!==sym)return;
+    const m=r.metrics||{};
+    let h="<div class='mom-head'><span class='mom-label'>Risk stats</span><span class='small'>"+(r.available?"engine: "+esc(r.engine||"—"):"")+"</span></div>";
+    if(!r.available){box.innerHTML=h+"<p class='small'>"+esc(r.note||"Not enough stored history.")+"</p>"+algoBox(r.algo);return}
+    h+="<div class='mom-comps' style='margin-top:10px'>"+
+      qtile("Annual volatility","volatility",m.annual_volatility_pct,1,"%")+
+      qtile("Sharpe ratio","sharpe",m.sharpe,2)+
+      qtile("Sortino ratio","sortino",m.sortino,2)+
+      qtile("Max drawdown","max_drawdown",m.max_drawdown_pct,1,"%")+
+      qtile("VaR-95 (1-day)","var95",m.var95_daily_pct,2,"%")+
+      qtile("Beta","beta",m.beta,2)+
+      qtile("CAGR","cagr",m.cagr_pct,1,"%")+
+      qtile("Total return","return",m.total_return_pct,1,"%")+
+      qtile("Best day","return",m.best_day_pct,1,"%")+
+      qtile("Worst day","return",m.worst_day_pct,1,"%")+
+      qtile("Positive days","return",m.positive_days_pct,1,"%")+
+      "</div>";
+    if(m.drawdown_peak_date)h+="<p class='small' style='margin-top:8px'>Deepest drawdown: peak "+esc(m.drawdown_peak_date)+" → trough "+esc(m.drawdown_trough_date||"—")+"</p>";
+    if(r.beta_note)h+="<p class='small' style='margin-top:4px'>"+esc(r.beta_note)+"</p>";
+    h+="<p class='small' style='margin-top:6px'>"+esc(r.note||"")+"</p>"+algoBox(r.algo);
+    box.innerHTML=h;
+  }catch(e){if(seq===quantSeq&&currentSym===sym)box.innerHTML="<div class='mom-head'><span class='mom-label'>Risk stats</span></div><p class='small'>Could not load: "+esc(e.message)+"</p>"}
+}
+function qline(points,valueKey,opts){
+  opts=opts||{};
+  const pts=(points||[]).filter(p=>p&&p[valueKey]!=null&&isFinite(Number(p[valueKey])));
+  if(pts.length<2)return "<p class='small'>Not enough points to draw.</p>";
+  const W=640,H=190,pad=10;
+  let lo=Infinity,hi=-Infinity;
+  pts.forEach(p=>{
+    [valueKey,opts.loKey,opts.hiKey,opts.lineKey].forEach(k=>{
+      if(k==null||p[k]==null)return;const v=Number(p[k]);if(!isFinite(v))return;
+      if(v<lo)lo=v;if(v>hi)hi=v;
+    });
+  });
+  if(!isFinite(lo)||!isFinite(hi))return "";
+  if(hi===lo)hi=lo+1;
+  const X=i=>pad+i*(W-2*pad)/(pts.length-1),Y=v=>pad+(hi-Number(v))*(H-2*pad)/(hi-lo);
+  const path=k=>{let d="",pen=false;pts.forEach((p,i)=>{if(p[k]==null||!isFinite(Number(p[k]))){pen=false;return}d+=(pen?"L":"M")+X(i).toFixed(1)+" "+Y(p[k]).toFixed(1)+" ";pen=true});return d.trim()};
+  let s="<svg class='qchart' viewBox='0 0 "+W+" "+H+"' preserveAspectRatio='none' role='img'>";
+  if(opts.hiKey!=null&&opts.loKey!=null){
+    const up=[],dn=[];
+    pts.forEach((p,i)=>{const v=p[opts.hiKey]!=null?p[opts.hiKey]:p[valueKey];up.push(X(i).toFixed(1)+" "+Y(v).toFixed(1))});
+    for(let i=pts.length-1;i>=0;i--){const p=pts[i];const v=p[opts.loKey]!=null?p[opts.loKey]:p[valueKey];dn.push(X(i).toFixed(1)+" "+Y(v).toFixed(1))}
+    s+="<polygon points='"+up.concat(dn).join(" ")+"' fill='rgba(139,108,255,.12)'/>";
+  }
+  s+="<path d='"+path(valueKey)+"' fill='none' stroke='#cfd3dc' stroke-width='1.4'/>";
+  if(opts.lineKey!=null)s+="<path d='"+path(opts.lineKey)+"' fill='none' stroke='#8b6cff' stroke-width='2'/>";
+  s+="</svg>";
+  return s;
+}
+function renderQBacktestShell(sym,seq){
+  const box=$("#qBt");if(!box)return;
+  box.innerHTML="<div class='mom-head'><span class='mom-label'>Strategy backtest</span><span class='small'>next-session fills · costs included</span></div>"+
+    "<div class='tool-row'><label class='tool-fld'>Rule<select id='qRule'><option value='sma_cross'>SMA crossover (fast vs slow)</option><option value='sma'>Close above moving average</option><option value='buyhold'>Buy &amp; hold (yardstick)</option></select></label>"+
+    "<label class='tool-fld'>Fast average<input id='qFast' type='number' value='20' min='2' max='120'></label>"+
+    "<label class='tool-fld'>Slow average<input id='qSlow' type='number' value='50' min='3' max='250'></label>"+
+    "<label class='tool-fld'>Cost per trade (bps)<input id='qCost' type='number' value='10' min='0' max='100'></label>"+
+    "<button type='button' class='btn' id='qRun'>▶ Run backtest</button></div><div id='qBtOut'><p class='small'><span class='spin'></span>Running…</p></div>";
+  const run=async()=>{
+    const out=$("#qBtOut");if(!out)return;
+    out.innerHTML="<p class='small'><span class='spin'></span>Running the backtest on stored prices…</p>";
+    try{
+      const r=await api("/api/quant/backtest/"+encodeURIComponent(sym)+"?rule="+encodeURIComponent($("#qRule").value)+"&fast="+encodeURIComponent($("#qFast").value)+"&slow="+encodeURIComponent($("#qSlow").value)+"&cost_bps="+encodeURIComponent($("#qCost").value));
+      if(seq!==quantSeq||currentSym!==sym)return;
+      if(!r.available){out.innerHTML="<p class='small'>"+esc(r.note||"Not enough stored history.")+"</p>"+algoBox(r.algo);return}
+      const m=r.metrics||{},pr=r.params||{};
+      let h="<div class='abn-meta' style='margin:8px 0 4px'><span class='abn-chip'>engine: "+esc(r.engine||"—")+"</span><span class='abn-chip'>"+esc(r.rule_text||r.rule||"")+"</span><span class='abn-chip'>"+fmt(pr.fast,0)+" / "+fmt(pr.slow,0)+" · "+fmt(pr.cost_bps,0)+" bps</span></div>";
+      h+="<div class='mom-comps' style='margin-top:8px'>"+
+        qtile("Strategy return","return",m.return_pct,1,"%")+
+        qtile("Buy & hold return","return",m.buy_hold_pct,1,"%")+
+        qtile("Strategy CAGR","cagr",m.cagr_pct,1,"%")+
+        qtile("Sharpe","sharpe",m.sharpe,2)+
+        qtile("Max drawdown","max_drawdown",m.max_drawdown_pct,1,"%")+
+        "<div class='mom-comp'>Final equity (₹1,00,000 start)<b>"+(m.final_equity==null?"—":"₹"+fmt(m.final_equity,0))+"</b></div>"+
+        "<div class='mom-comp'>Trades<b>"+(m.trades==null?"—":fmt(m.trades,0))+"</b></div>"+
+        "<div class='mom-comp'>Win rate<b>"+(m.win_rate_pct==null?"—":fmt(m.win_rate_pct,1)+"%")+"</b></div>"+
+        "<div class='mom-comp'>Time in market<b>"+(m.exposure_pct==null?"—":fmt(m.exposure_pct,1)+"%")+"</b></div>"+
+        "</div>";
+      if(r.equity_curve&&r.equity_curve.length>=2){
+        h+="<div class='small' style='margin-top:10px'>Equity curve — strategy (₹1,00,000 start)</div>"+qline(r.equity_curve.map(p=>({v:p[1]})),"v");
+      }
+      h+="<p class='small' style='margin-top:6px'>"+esc(r.note||"")+"</p>"+algoBox(r.algo);
+      out.innerHTML=h;
+    }catch(e){out.innerHTML="<p class='small'>Backtest failed: "+esc(e.message)+"</p>"}
+  };
+  $("#qRun").addEventListener("click",run);
+  run();
+}
+function renderQPositionShell(sym,seq){
+  const box=$("#qPs");if(!box)return;
+  let last=null;
+  try{if(blockRows&&blockRows.length)last=rowClose(blockRows[blockRows.length-1])}catch(e){last=null}
+  box.innerHTML="<div class='mom-head'><span class='mom-label'>Position size</span><span class='small'>how many shares keep a losing trade to your risk %</span></div>"+
+    "<div class='tool-row'><label class='tool-fld'>Practice portfolio value (₹)<input id='qPv' type='number' value='100000' min='0'></label>"+
+    "<label class='tool-fld'>Risk per trade (%)<input id='qRp' type='number' value='1' min='0.1' max='100' step='0.1'></label>"+
+    "<label class='tool-fld'>Entry price (₹)<input id='qEn' type='number' value='"+(last!=null?last:"")+"' min='0' step='0.01' placeholder='entry price'></label>"+
+    "<label class='tool-fld'>Stop price (₹)<input id='qStp' type='number' value='' min='0' step='0.01' placeholder='exit level'></label>"+
+    "<button type='button' class='btn' id='qPsRun'>Calculate</button></div><div id='qPsOut'><p class='small'>Enter your stop level and tap Calculate. Pure arithmetic — it does not judge the trade.</p></div>"+
+    algoBox({plain:"Tells you how many shares keep a losing trade to a fixed % of your practice portfolio, given where you would exit.",steps:["Risk amount = portfolio × risk % ÷ 100.","Risk per share = |entry − stop|.","Shares = floor(risk amount ÷ risk per share)."],math:"qty = ⌊(portfolio × risk% / 100) ÷ |entry − stop|⌋",library:"built-in arithmetic",limits:"A gap-down can jump past your stop and lose more than planned. Not advice."});
+  if(last!=null){const s=$("#qStp");if(s)s.placeholder="e.g. "+fmt(last*0.92,2)}
+  $("#qPsRun").addEventListener("click",async()=>{
+    const out=$("#qPsOut");if(!out)return;
+    out.innerHTML="<p class='small'><span class='spin'></span>Calculating…</p>";
+    try{
+      const r=await api("/api/quant/position-size?portfolio_value="+encodeURIComponent($("#qPv").value||0)+"&risk_pct="+encodeURIComponent($("#qRp").value||0)+"&entry="+encodeURIComponent($("#qEn").value||0)+"&stop="+encodeURIComponent($("#qStp").value||0));
+      if(seq!==quantSeq||currentSym!==sym)return;
+      if(!r.available){out.innerHTML="<p class='small'>"+esc(r.note||"Enter all four inputs.")+"</p>";return}
+      const x=r.result||{};
+      out.innerHTML="<div class='mom-comps'>"+
+        "<div class='mom-comp'>Shares to buy<b>"+fmt(x.quantity,0)+"</b></div>"+
+        "<div class='mom-comp'>Position value<b>₹"+fmt(x.position_value,2)+"</b></div>"+
+        "<div class='mom-comp'>Weight of portfolio<b>"+fmt(x.position_weight_pct,2)+"%</b></div>"+
+        "<div class='mom-comp'>Risk amount<b>₹"+fmt(x.risk_amount,2)+"</b></div>"+
+        "<div class='mom-comp'>Risk per share<b>₹"+fmt(x.risk_per_share,2)+"</b></div>"+
+        "<div class='mom-comp'>Loss if stop hits<b>₹"+fmt(x.loss_if_stop_hits,2)+"</b></div></div>"+
+        "<p class='small' style='margin-top:6px'>"+esc(r.note||"")+"</p>";
+    }catch(e){out.innerHTML="<p class='small'>Could not calculate: "+esc(e.message)+"</p>"}
+  });
+}
+async function renderQKalman(sym,seq){
+  const box=$("#kalmanCard");if(!box)return;
+  try{
+    const r=await api("/api/quant/kalman/"+encodeURIComponent(sym));
+    if(seq!==quantSeq||currentSym!==sym)return;
+    let h="<div class='mom-head'><span class='mom-label'>Kalman filter — fair line &amp; drift</span><span class='small'>engine: "+esc(r.engine||"built-in")+"</span></div>";
+    if(!r.available){box.innerHTML=h+"<p class='small'>"+esc(r.note||"Not enough stored history.")+"</p>"+algoBox(r.algo);return}
+    const L=r.latest||{},hs=r.history||{};
+    const pct=(v,d,s)=>(v==null?"—":(Number(v)>=0?"+":"")+fmt(Number(v),d)+(s||""));
+    h+="<div class='mom-comps' style='margin-top:10px'>"+
+      "<div class='mom-comp'>Close ("+esc(L.date||"")+")<b>₹"+fmt(L.close,2)+"</b></div>"+
+      "<div class='mom-comp'>Kalman fair line<b>₹"+fmt(L.kalman_level,2)+"</b></div>"+
+      "<div class='mom-comp'>Price vs fair line<b class='"+(Number(L.price_vs_kalman_pct)<0?"neg":"pos")+"'>"+pct(L.price_vs_kalman_pct,2,"%")+"</b></div>"+
+      "<div class='mom-comp'>Innovation z-score<b>"+pct(L.innovation_z,2,"")+"</b></div>"+
+      "<div class='mom-comp'>Drift per 20 sessions<b>"+pct(L.drift_per_20_sessions_pct,2,"%")+"</b></div>"+
+      "<div class='mom-comp'>Uncertainty band (±2σ)<b>₹"+fmt(L.band_low,2)+" – ₹"+fmt(L.band_high,2)+"</b></div>"+
+      "</div>"+
+      "<div class='abn-meta'><span class='abn-chip'>"+esc(L.signal||"—")+"</span><span class='abn-chip'>"+esc(L.drift||"—")+"</span><span class='abn-chip'>above the line in "+fmt(hs.sessions_above_line_pct,0)+"% of sessions</span><span class='abn-chip'>beyond ±2σ: "+fmt(hs.share_of_sessions_beyond_2sigma_pct,1)+"% of sessions</span></div>";
+    h+="<div class='small' style='margin-top:10px'>Close (grey) vs Kalman fair line (purple) with its ±2σ band (shaded)</div>"+qline(r.series||[],1,{lineKey:2,loKey:3,hiKey:4});
+    h+="<p class='small' style='margin-top:6px'>"+esc(r.note||"")+"</p>"+algoBox(r.algo);
+    box.innerHTML=h;
+  }catch(e){if(seq===quantSeq&&currentSym===sym)box.innerHTML="<div class='mom-head'><span class='mom-label'>Kalman filter</span></div><p class='small'>Could not load: "+esc(e.message)+"</p>"}
+}
+
+/* ---------- Tools pages: filter & suggestions · compare · events radar ---------- */
+let toolsSeq=0,comparePick=[];
+$("#toolsBackBtn").addEventListener("click",()=>{location.hash="#/"});
+$("#toolFilter").addEventListener("click",()=>{location.hash="#/filter"});
+$("#toolCompare").addEventListener("click",()=>{location.hash="#/compare"});
+$("#toolEvents").addEventListener("click",()=>{location.hash="#/events"});
+
+function renderToolsPage(kind,query){
+  const host=$("#toolsHost"),crumb=$("#toolsCrumb");if(!host)return;
+  const seq=++toolsSeq;
+  if(kind==="filter"){crumb.textContent="ORBIT / filter & suggestions";renderFilterPage(host,seq)}
+  else if(kind==="compare"){crumb.textContent="ORBIT / compare";renderComparePage(host,seq,(new URLSearchParams(query||"")).get("symbols")||"")}
+  else if(kind==="events"){crumb.textContent="ORBIT / events radar";renderEventsPage(host,seq)}
+}
+function addToCompare(sym){
+  sym=String(sym||"").trim().toUpperCase();if(!sym)return;
+  const list=comparePick.slice();
+  if(currentSym&&currentSym!==sym)list.unshift(currentSym);
+  if(!list.includes(sym))list.push(sym);
+  comparePick=list.slice(0,4);
+  if(comparePick.length<2){toast2("Pick one more stock to compare.");return}
+  location.hash="#/compare?symbols="+encodeURIComponent(comparePick.join(","));
+}
+function screenTable(rows){
+  if(!rows.length)return "<p class='small'>No stored stock matches these rules. Try loosening one, or store more stocks first — ORBIT never fills a missing figure with a guess.</p>";
+  const cols=[["Last close","last_close",2],["1D %","change_1d_pct",2],["P/E","pe",1],["ROE %","roe_pct",1],["Op margin %","operating_margin_pct",1],["Net margin %","net_margin_pct",1],["Rev growth %","revenue_growth_pct",1],["PAT growth %","pat_growth_pct",1],["Cash backing ×","ocf_to_net_profit",2],["Debt÷rev ×","debt_to_revenue",2],["D/E ×","debt_to_equity",2]];
+  let h="<div class='tbl-wrap'><table class='tbl'><thead><tr><th>Stock</th>"+cols.map(c=>"<th>"+esc(c[0])+"</th>").join("")+"<th></th></tr></thead><tbody>";
+  rows.forEach(r=>{
+    h+="<tr><td><button type='button' class='symbtn' data-sym='"+esc(r.symbol)+"'>"+esc(r.symbol)+"</button><div class='small'>"+esc(r.company||"")+(r.sector?" · "+esc(r.sector):"")+"</div></td>"+
+      cols.map(c=>"<td>"+(r[c[1]]==null?"—":fmt(r[c[1]],c[2]))+"</td>").join("")+
+      "<td><button type='button' class='cmp-btn' data-cmp='"+esc(r.symbol)+"'>⚖ Compare</button></td></tr>";
+  });
+  return h+"</tbody></table></div>";
+}
+function wireScreen(host){
+  host.querySelectorAll(".symbtn").forEach(b=>b.addEventListener("click",()=>openStock(b.dataset.sym)));
+  host.querySelectorAll("[data-cmp]").forEach(b=>b.addEventListener("click",()=>addToCompare(b.dataset.cmp)));
+}
+const FILTER_PRESETS=[
+  {name:"ORBIT's default quality fit",v:{roe_min:12,opm_min:8,dtr_max:1.5,ocfpat_min:0.7,rev_growth_min:0,pat_growth_min:0}},
+  {name:"Cheap (P/E ≤ 20) & profitable",v:{pe_max:20,roe_min:12}},
+  {name:"High growth",v:{rev_growth_min:15,pat_growth_min:15}},
+  {name:"Low debt",v:{de_max:0.5,dtr_max:1}},
+  {name:"Clear all",v:{}},
+];
+const FILTER_FIELDS=[["roe_min","ROE ≥ (%)"],["opm_min","Op margin ≥ (%)"],["npm_min","Net margin ≥ (%)"],["rev_growth_min","Revenue growth ≥ (%)"],["pat_growth_min","Profit growth ≥ (%)"],["ocfpat_min","Cash backing ≥ (×)"],["dtr_max","Debt÷revenue ≤ (×)"],["de_max","Debt÷equity ≤ (×)"],["pe_max","P/E ≤"],["sector","Sector contains"],["q","Symbol/name contains"]];
+async function renderFilterPage(host,seq){
+  host.innerHTML="<h2>Filter &amp; suggestions</h2><p class='small'>Filter the stocks stored in Neon by simple rules, or see ORBIT's default shortlist. Only stored data is used — a stock missing a figure for an active rule is left out and counted, never guessed.</p>"+
+    "<div class='presets' id='flPresets'>"+FILTER_PRESETS.map((p,i)=>"<button type='button' data-preset='"+i+"'>"+esc(p.name)+"</button>").join("")+"</div>"+
+    "<div class='tool-row' id='flFields'>"+FILTER_FIELDS.map(f=>"<label class='tool-fld'>"+esc(f[1])+"<input id='fl_"+f[0]+"' type='"+(f[0]==="sector"||f[0]==="q"?"text":"number")+"' step='any'></label>").join("")+
+    "<button type='button' class='btn' id='flGo'>Apply filters</button></div>"+
+    "<div id='flOut'><p class='small'><span class='spin'></span>Filtering stored stocks…</p></div>"+
+    "<h2 style='font-size:20px;margin-top:26px'>Suggested by ORBIT <span class='info' title='Stocks that pass the most of ORBIT default quality rules, then fewer flagged abnormalities'>i</span></h2>"+
+    "<div id='sgRules' class='small'></div><div id='sgOut'><p class='small'><span class='spin'></span>Scoring your stored stocks…</p></div>";
+  const out=$("#flOut");
+  const run=async()=>{
+    if(seq!==toolsSeq)return;
+    const qp=new URLSearchParams();
+    FILTER_FIELDS.forEach(f=>{const el=$("#fl_"+f[0]);const v=el?String(el.value).trim():"";if(v!=="")qp.set(f[0],v)});
+    out.innerHTML="<p class='small'><span class='spin'></span>Filtering stored stocks…</p>";
+    try{
+      const r=await api("/api/screen?"+qp.toString());
+      if(seq!==toolsSeq)return;
+      const chips=(r.filters||[]).map(f=>"<span class='abn-chip'>"+esc(f.label)+" "+esc(String(f.value))+" "+esc(f.unit||"")+"</span>").join(" ");
+      out.innerHTML="<div class='abn-meta'><span class='abn-chip'>"+fmt(r.count,0)+" match of "+fmt(r.with_financials,0)+" stored stocks with statements</span>"+(r.excluded_missing_data?"<span class='abn-chip'>"+fmt(r.excluded_missing_data,0)+" left out for missing data</span>":"")+"</div>"+
+        (chips?"<div class='abn-meta' style='margin-top:6px'>"+chips+"</div>":"")+screenTable(r.rows||[])+"<p class='small' style='margin-top:6px'>"+esc(r.note||"")+"</p>";
+      wireScreen(out);
+    }catch(e){out.innerHTML="<div class='err'>Filter failed: "+esc(e.message)+"</div>"}
+  };
+  host.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+    const p=FILTER_PRESETS[Number(b.dataset.preset)];
+    FILTER_FIELDS.forEach(f=>{const el=$("#fl_"+f[0]);if(el)el.value=(p.v[f[0]]!=null?p.v[f[0]]:"")});
+    run();
+  }));
+  $("#flGo").addEventListener("click",run);
+  host.querySelectorAll("#flFields input").forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")run()}));
+  run();
+  try{
+    const s=await api("/api/suggestions?limit=10");
+    if(seq!==toolsSeq)return;
+    const rulesEl=$("#sgRules"),sgOut=$("#sgOut");if(!rulesEl||!sgOut)return;
+    rulesEl.innerHTML="<b style='color:#c9b8ff'>Default rules:</b> "+(s.rules||[]).map(r=>esc(r.label)+" "+(r.direction==="min"?"≥":"≤")+" "+esc(String(r.threshold))).join(" · ")+" — "+fmt(s.considered,0)+" stored stock(s) scored.";
+    const rows=s.rows||[];
+    if(!rows.length){sgOut.innerHTML="<p class='small'>No stored stocks with statements yet — store some stocks first and ORBIT will shortlist them here.</p>";return}
+    let h="<div class='tbl-wrap'><table class='tbl'><thead><tr><th>Stock</th><th>Rules passed</th><th>Fit</th><th>Unusualness</th><th>Momentum</th><th>ROE %</th><th>Op margin %</th><th>P/E</th><th></th></tr></thead><tbody>";
+    rows.forEach(r=>{
+      const a=r.abnormality||{};
+      h+="<tr><td><button type='button' class='symbtn' data-sym='"+esc(r.symbol)+"'>"+esc(r.symbol)+"</button><div class='small'>"+esc(r.company||"")+(r.sector?" · "+esc(r.sector):"")+"</div><div>"+abnBadge(a)+"</div>"+(r.rules_failed&&r.rules_failed.length?"<div class='small'>missed: "+esc(r.rules_failed.join("; "))+"</div>":"")+"</td>"+
+        "<td>"+fmt(r.rules_passed,0)+" / "+fmt(r.rules_checked,0)+(r.rules_unknown?" <span class='small'>(+ "+fmt(r.rules_unknown,0)+" unknown)</span>":"")+"</td>"+
+        "<td>"+(r.fit_pct==null?"—":fmt(r.fit_pct,0)+"%")+"</td>"+
+        "<td>"+(a.score==null?"—":fmt(a.score,0)+(a.flags?" · "+fmt(a.flags,0)+" flags":""))+"</td>"+
+        "<td>"+(a.momentum_score==null?"—":fmt(a.momentum_score,0)+" · "+esc(a.momentum_label||""))+"</td>"+
+        "<td>"+(r.roe_pct==null?"—":fmt(r.roe_pct,1))+"</td><td>"+(r.operating_margin_pct==null?"—":fmt(r.operating_margin_pct,1))+"</td><td>"+(r.pe==null?"—":fmt(r.pe,1))+"</td>"+
+        "<td><button type='button' class='cmp-btn' data-cmp='"+esc(r.symbol)+"'>⚖ Compare</button></td></tr>";
+    });
+    h+="</tbody></table></div><p class='small' style='margin-top:6px'>"+esc(s.note||"")+"</p>";
+    sgOut.innerHTML=h;
+    sgOut.querySelectorAll(".symbtn").forEach(b=>b.addEventListener("click",()=>openStock(b.dataset.sym)));
+    sgOut.querySelectorAll("[data-cmp]").forEach(b=>b.addEventListener("click",()=>addToCompare(b.dataset.cmp)));
+  }catch(e){const sg=$("#sgOut");if(sg&&seq===toolsSeq)sg.innerHTML="<p class='small'>Suggestions unavailable: "+esc(e.message)+"</p>"}
+}
+const CMP_ROWS=[
+  ["Last close (₹)","last_close",2,"high"],["1D change %","change_1d_pct",2,"high"],
+  ["1M return %","return_1m_pct",2,"high"],["3M return %","return_3m_pct",2,"high"],
+  ["RSI-14","rsi_14",1,"none"],["Volatility 20d (ann. %)","volatility_20d",2,"none"],
+  ["P/E","pe",1,"low"],["P/B","pb",2,"low"],["ROE %","roe_pct",1,"high"],
+  ["Operating margin %","operating_margin_pct",1,"high"],["Net margin %","net_margin_pct",1,"high"],
+  ["Revenue (₹ cr)","revenue_cr",0,"none"],["Net profit (₹ cr)","net_profit_cr",0,"none"],
+  ["Revenue growth %","revenue_growth_pct",1,"high"],["PAT growth %","pat_growth_pct",1,"high"],
+  ["Cash backing ×","ocf_to_net_profit",2,"high"],["Debt ÷ revenue ×","debt_to_revenue",2,"low"],
+  ["Debt ÷ equity ×","debt_to_equity",2,"low"],["Statement periods","periods",0,"none"],
+  ["Price sessions stored","sessions",0,"none"],
+];
+async function renderComparePage(host,seq,symbolsParam){
+  let syms=String(symbolsParam||"").split(/[,\s]+/).map(s=>s.trim().toUpperCase()).filter(Boolean).slice(0,4);
+  host.innerHTML="<h2>Compare stocks</h2><p class='small'>Side by side, 2–4 stored stocks. ORBIT highlights which side is higher or lower in each row — it does not say which one to buy. Missing stays “—”.</p>"+
+    "<div class='tool-row'><label class='tool-fld'>Add stock (ticker)<input id='cmpAdd' type='text' placeholder='e.g. INFY' autocomplete='off'></label><button type='button' class='btn' id='cmpAddBtn'>Add</button>"+
+    (syms.length?"<button type='button' class='btn' id='cmpClear' style='background:transparent;border:1px solid var(--line2);color:#cfd3dc'>Clear all</button>":"")+"</div>"+
+    "<div id='cmpChips' class='abn-meta'></div><div id='cmpOut'></div>"+
+    "<div class='presets' style='margin-top:10px'><span class='small' style='align-self:center'>Ask "+AI_NAME+":</span><button type='button' data-orbi='compare TCS vs INFY'>compare TCS vs INFY</button><button type='button' data-orbi='compare HDFC Bank vs ICICI Bank'>compare HDFC Bank vs ICICI Bank</button></div>";
+  const chips=$("#cmpChips"),out=$("#cmpOut");
+  const sync=()=>{const h="#/compare"+(syms.length?"?symbols="+encodeURIComponent(syms.join(",")):"");if(location.hash!==h)try{history.replaceState(null,"",h)}catch(e){}};
+  const redraw=()=>{
+    chips.innerHTML=syms.map(s=>"<button type='button' class='cmp-btn on' data-rm='"+esc(s)+"'>"+esc(s)+" ✕</button>").join("")+(syms.length?"<span class='small' style='align-self:center'>tap a ticker to remove</span>":"");
+    chips.querySelectorAll("[data-rm]").forEach(b=>b.addEventListener("click",()=>{syms=syms.filter(x=>x!==b.dataset.rm);sync();redraw();load()}));
+    const cl=$("#cmpClear");if(cl&&!cl._w){cl._w=1;cl.addEventListener("click",()=>{syms=[];sync();redraw();load()})}
+  };
+  const load=async()=>{
+    if(seq!==toolsSeq)return;
+    if(syms.length<2){out.innerHTML="<p class='small'>Add at least two stored stocks (tickers, e.g. TCS, INFY) — or ask ORBI “compare TCS vs Infosys”.</p>";return}
+    out.innerHTML="<p class='small'><span class='spin'></span>Loading stored figures for "+esc(syms.join(", "))+"…</p>";
+    try{
+      const [r,abns]=await Promise.all([
+        api("/api/compare?symbols="+encodeURIComponent(syms.join(","))),
+        Promise.all(syms.map(s=>api("/api/abnormality/"+encodeURIComponent(s)).catch(()=>null)))
+      ]);
+      if(seq!==toolsSeq)return;
+      const stocks=r.stocks||[];
+      const abnFor=s=>{const i=syms.indexOf(String(s).toUpperCase());return i>=0?abns[i]:null};
+      let h="<div class='tbl-wrap'><table class='tbl'><thead><tr><th>Figure</th>"+stocks.map(s=>"<th><button type='button' class='symbtn' data-sym='"+esc(s.symbol)+"'>"+esc(s.symbol)+"</button><div class='small' style='font-weight:400'>"+esc(s.company||"")+"</div>"+(abnFor(s.symbol)?"<div>"+abnBadge(abnFor(s.symbol))+"</div>":(s.error?"<div class='small neg'>"+esc(s.error)+"</div>":""))+"</th>").join("")+"</tr></thead><tbody>";
+      CMP_ROWS.forEach(row=>{
+        const label=row[0],key=row[1],dec=row[2],mode=row[3];
+        const vals=stocks.map(s=>s[key]);
+        let bestIdx=-1;
+        if(mode!=="none"){
+          const nums=vals.filter(v=>v!=null&&isFinite(Number(v))).map(Number);
+          if(nums.length>=2&&Math.max.apply(null,nums)!==Math.min.apply(null,nums)){
+            const target=mode==="high"?Math.max.apply(null,nums):Math.min.apply(null,nums);
+            bestIdx=vals.findIndex(v=>v!=null&&Number(v)===target);
+          }
+        }
+        h+="<tr><td>"+esc(label)+"</td>"+stocks.map((s,i)=>"<td"+(i===bestIdx?" class='best'":"")+">"+(s[key]==null?"—":fmt(s[key],dec))+"</td>").join("")+"</tr>";
+      });
+      h+="</tbody></table></div><p class='small' style='margin-top:6px'>Green marks the higher side in each row (lower, for valuation and debt rows). "+esc(r.note||"")+"</p>";
+      out.innerHTML=h;
+      out.querySelectorAll(".symbtn").forEach(b=>b.addEventListener("click",()=>openStock(b.dataset.sym)));
+    }catch(e){out.innerHTML="<div class='err'>Compare failed: "+esc(e.message)+"</div>"}
+  };
+  const add=()=>{
+    const el=$("#cmpAdd");const v=String(el&&el.value||"").trim().toUpperCase().replace(/[^A-Z0-9&.\-]/g,"");
+    if(!v)return;
+    if(!syms.includes(v)){if(syms.length>=4){toast2("Up to 4 stocks can be compared at once.");return}syms.push(v)}
+    if(el)el.value="";sync();redraw();load();
+  };
+  const addBtn=$("#cmpAddBtn");if(addBtn)addBtn.addEventListener("click",add);
+  const addIn=$("#cmpAdd");if(addIn)addIn.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();add()}});
+  redraw();load();
+}
+async function renderEventsPage(host,seq){
+  host.innerHTML="<h2>Events radar</h2><p class='small'>Corporate events stored in Neon for your stocks — dividends, splits, results and anything else dated. Free sources mostly store past events; ORBIT never invents future dates, so “Upcoming” can be empty.</p><div id='evOut'><p class='small'><span class='spin'></span>Scanning stored events…</p></div>";
+  try{
+    const r=await api("/api/events/radar");
+    if(seq!==toolsSeq)return;
+    const out=$("#evOut");if(!out)return;
+    const row=e=>{
+      const dd=e.days==null?"":(e.days===0?"today":(e.days>0?"in "+e.days+" day(s)":Math.abs(e.days)+" day(s) ago"));
+      return "<div class='abn-row'><span class='ev-day'>"+esc(e.date)+"</span><button type='button' class='symbtn' data-sym='"+esc(e.symbol)+"'>"+esc(e.symbol)+"</button><div style='flex:1;min-width:0'><div class='t'>"+esc(e.title||e.type||"event")+"</div><div class='d'>"+esc((e.company?e.company+" · ":"")+String(e.type||""))+(e.amount?" · amount "+esc(String(e.amount)):"")+(e.ratio?" · ratio "+esc(String(e.ratio)):"")+"</div></div><div class='ev-days'>"+esc(dd)+"</div></div>";
+    };
+    const c=r.counts||{};
+    let h="<div class='abn-meta'><span class='abn-chip'>📅 "+fmt(c.upcoming,0)+" upcoming</span><span class='abn-chip'>🕘 "+fmt(c.recent,0)+" recent</span>"+(c.skipped_undated?"<span class='abn-chip'>"+fmt(c.skipped_undated,0)+" undated skipped</span>":"")+"</div>";
+    h+="<div class='abn-sub'>Upcoming (next "+fmt((r.window||{}).days_ahead,0)+" days)</div>";
+    h+=(r.upcoming||[]).length?"<div class='abn-list'>"+r.upcoming.map(row).join("")+"</div>":"<p class='small'>Nothing dated ahead is stored for your stocks. ORBIT won't invent a date — check the company's filings or exchange announcements.</p>";
+    h+="<div class='abn-sub'>Recent (last "+fmt((r.window||{}).days_back,0)+" days)</div>";
+    h+=(r.recent||[]).length?"<div class='abn-list'>"+r.recent.map(row).join("")+"</div>":"<p class='small'>No stored events in the window for your stocks.</p>";
+    h+="<p class='small' style='margin-top:8px'>"+esc(r.note||"")+"</p>";
+    out.innerHTML=h;
+    out.querySelectorAll(".symbtn").forEach(b=>b.addEventListener("click",()=>openStock(b.dataset.sym)));
+  }catch(e){const o=$("#evOut");if(o&&seq===toolsSeq)o.innerHTML="<div class='err'>Events radar failed: "+esc(e.message)+"</div>"}
 }
 
 /* Show the action bar only on the stock page */
