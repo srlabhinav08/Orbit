@@ -2,91 +2,330 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ORBIT — Stock Research, Explained Simply</title>
 <style>
-:root{--bg:#000;--panel:#0a0f1e;--panel2:#0d1428;--line:#232c4d;--ink:#fff;--muted:#9aa7c7;--blue:#2b4acb;--purple:#7c5cff;--violet:#9d7bff;--red:#ff4d5e;--green:#7c5cff}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:#000;color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow-x:hidden}
-a{color:var(--violet)}
-/* abstract strokes background, diminishing at boundaries */
-.orbit-bg{position:fixed;inset:0;z-index:-2;background:radial-gradient(900px 500px at 50% 18%,#141b38 0%,#05070f 45%,#000 75%)}
-.orbit-bg svg{position:absolute;inset:0;width:100%;height:100%;opacity:.85}
-.orbit-bg .fade{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 35%,#000 88%)}
-.wrap{max-width:1180px;margin:0 auto;padding:28px 18px 70px}
-.eyebrow{letter-spacing:.34em;font-size:11px;color:var(--violet);font-weight:800;text-align:center;text-transform:uppercase}
-h1.logo{font-size:clamp(52px,10vw,96px);line-height:1;margin:10px 0 6px;text-align:center;font-weight:900;letter-spacing:.18em;text-shadow:0 0 34px rgba(124,92,255,.45)}
-.tagline{text-align:center;color:var(--muted);margin:0 auto 8px;max-width:640px;font-size:15px}
-.caption{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
-.caption b{color:#d6def5}
-/* the ONE taskbar */
-.taskbar{position:relative;max-width:760px;margin:34px auto 0}
-.taskbar .bar{display:flex;gap:0;background:rgba(10,15,30,.92);border:1px solid #39477a;border-radius:999px;overflow:hidden;box-shadow:0 0 0 4px rgba(124,92,255,.08),0 18px 50px rgba(0,0,0,.6)}
-.taskbar input{flex:1;background:transparent;border:0;color:#fff;font-size:19px;padding:18px 22px;outline:none;min-width:0}
-.taskbar input::placeholder{color:#7f8cb3}
-.taskbar button{background:linear-gradient(90deg,var(--blue),var(--purple));color:#fff;border:0;font-weight:800;font-size:16px;padding:0 28px;cursor:pointer}
-.taskbar button:hover{filter:brightness(1.15)}
-.suggest{position:absolute;left:0;right:0;top:calc(100% + 10px);background:#0b1122;border:1px solid var(--line);border-radius:16px;overflow:hidden;z-index:50;box-shadow:0 24px 60px rgba(0,0,0,.7)}
-.suggest button{display:flex;justify-content:space-between;width:100%;background:none;border:0;border-bottom:1px solid #141b33;color:#fff;padding:13px 18px;font-size:15px;cursor:pointer;text-align:left}
-.suggest button:hover{background:#16204a}.suggest .hint{color:var(--muted);font-size:12px}
-.rec-title{margin:44px 0 6px;font-size:13px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;font-weight:800}
-.rec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:14px}
-.rec{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px;cursor:pointer;text-align:left;color:#fff;width:100%}
-.rec:hover{border-color:var(--purple);transform:translateY(-2px)}
-.rec .sym{font-size:20px;font-weight:900}.rec .co{color:var(--muted);font-size:12px;min-height:16px}
-.rec .px{font-size:17px;margin-top:8px}.pos{color:var(--violet);font-weight:700}.neg{color:var(--red);font-weight:700}
-.powered{text-align:center;color:#6d7aa3;font-size:11px;margin-top:46px;letter-spacing:.04em;line-height:1.8}
-.powered b{color:#aebadd}
-/* stock page */
-.topnav{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
-.back{background:none;border:1px solid var(--line);color:#fff;border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:700}
-.stock-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:14px 0 2px}
-.stock-head h2{font-size:clamp(34px,6vw,54px);margin:0;letter-spacing:.04em}
-.stock-head .co{color:var(--muted);font-size:16px}
-.subhead{color:var(--muted);margin:2px 0 20px}
-.blocks{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+:root{--bg:#000;--card:#0b0c0f;--card2:#111318;--line:#1c1f26;--line2:#2a2e37;--ink:#fff;--muted:#8b9099;--dim:#5d626c;--up:#16c784;--down:#ff6b3d;--accent:#8b6cff;--accent2:#5b7cff;--r:22px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Inter","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.5;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+input,button,select,textarea{font-family:inherit}
+a{color:#c9b8ff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.orbit-bg{position:fixed;inset:0;z-index:-2;background:#000}
+.orbit-bg svg{position:absolute;inset:0;width:100%;height:100%;opacity:.34}
+.orbit-bg .fade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,transparent 18%,#000 76%)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 132px}
+/* ---------- HOME: plain ---------- */
+.eyebrow{display:none}
+h1.logo{font-size:clamp(42px,9vw,64px);line-height:1;margin:30px 0 0;text-align:center;font-weight:800;letter-spacing:.16em;color:#fff}
+.tagline{display:none}
+.taskbar{position:relative;max-width:720px;margin:28px auto 0}
+.taskbar .bar{display:flex;gap:8px;min-height:60px;background:#0d0f13;border:1px solid var(--line2);border-radius:999px;padding:6px 6px 6px 8px;align-items:center;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.taskbar input{flex:1 1 auto;background:transparent;border:0;color:#fff;font-size:17px;padding:14px 16px;outline:none;min-width:0;height:48px}
+.taskbar input::placeholder{color:var(--dim)}
+.taskbar button{background:var(--up);color:#03150e;border:0;font-weight:700;font-size:16px;padding:0 24px;height:48px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.taskbar button:hover{filter:brightness(1.08)}
+.suggest{position:absolute;left:0;right:0;top:calc(100% + 10px);background:#0e1014;border:1px solid var(--line2);border-radius:18px;overflow:hidden;z-index:50;box-shadow:0 24px 60px rgba(0,0,0,.75)}
+.suggest button{display:flex;justify-content:space-between;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:#fff;padding:14px 18px;font-size:15px;cursor:pointer;text-align:left}
+.suggest button:last-child{border-bottom:0}
+.suggest button:hover{background:#15181e}
+.suggest .hint{color:var(--dim);font-size:12px;font-weight:400}
+.suggest .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:12px}
+.caption{text-align:center;color:var(--dim);font-size:12px;margin:14px auto 0;max-width:640px}
+.caption b{color:var(--muted);font-weight:600}
+.rec-title{display:none}
+.rec-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:48px}
+#recFallback{display:none}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;cursor:pointer;text-align:left;color:#fff;width:100%;height:132px;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .15s,background .15s}
+.rec:hover{border-color:var(--line2);background:#0e1014}
+.rec .sym{font-size:17px;font-weight:700;letter-spacing:.01em}
+.rec .co{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .px{font-size:19px;font-weight:700;margin-top:6px}
+.rec .small{font-size:12px}
+@media(max-width:600px){.rec-grid{gap:8px}.rec{padding:12px 10px;height:116px}.rec .sym{font-size:13px}.rec .co{display:none}.rec .px{font-size:15px}.rec .small{font-size:11px}}
+.pos{color:var(--up);font-weight:600}
+.neg{color:var(--down);font-weight:600}
+.powered{text-align:center;color:#4a4f58;font-size:11px;margin-top:34px;line-height:1.8}
+.powered b{color:#6d727b;font-weight:600}
+/* ---------- STOCK PAGE HEADER ---------- */
+.topnav{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.back{width:42px;height:42px;flex:0 0 42px;display:inline-flex;align-items:center;justify-content:center;background:#0d0f13;border:1px solid var(--line2);color:#fff;border-radius:50%;cursor:pointer;font-size:18px;padding:0}
+.back:hover{background:#15181e}
+.topnav .ttl{font-size:18px;font-weight:700}
+.exch{font-size:12px;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:3px 10px}
+.pricehead{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:10px 2px 4px;flex-wrap:wrap}
+.co-name{color:var(--muted);font-size:14px;margin:0 0 4px;font-weight:500}
+.ltp{font-size:clamp(34px,7vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.chg{font-size:16px;font-weight:700;margin-top:8px}
+.chg .day{color:var(--muted);font-weight:600;margin-left:8px;font-size:14px}
+.stamp{color:var(--dim);font-size:12px;margin-top:6px}
+.stock-head{display:none}
+.subhead{color:var(--muted);font-size:13px;margin:4px 0 6px}
+.chips{display:flex;gap:4px;overflow-x:auto;padding:10px 0 12px;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:16px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto;background:transparent;border:1px solid transparent;color:var(--muted);font-size:15px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.chips button.on{color:#fff;border-color:#4a505c;background:#0f1116}
+/* ---------- BLOCKS ---------- */
+.blocks{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 @media(max-width:900px){.blocks{grid-template-columns:1fr}}
-.block{background:linear-gradient(180deg,rgba(16,23,46,.96),rgba(9,13,26,.96));border:1px solid var(--line);border-radius:22px;padding:20px;min-height:180px}
-.block h3{margin:0 0 4px;font-size:19px}
-.block .kicker{font-size:10px;letter-spacing:.24em;color:var(--violet);font-weight:900;text-transform:uppercase}
+.block{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;min-height:180px;position:relative}
+.block .kicker{font-size:12px;color:var(--dim);font-weight:600;letter-spacing:.02em;cursor:pointer}
+.block h3{margin:2px 0 4px;font-size:20px;font-weight:700;line-height:1.3;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer}
+.block h3::after{content:"›";color:var(--dim);font-weight:400;font-size:26px;line-height:1}
 .block .desc{color:var(--muted);font-size:13px;margin:4px 0 14px;line-height:1.5}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px;font-size:18px;font-weight:700}
+.sec .info{width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);color:var(--muted);font-size:12px;display:inline-flex;align-items:center;justify-content:center;font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:8px 6px;border-bottom:1px solid #16204a;text-align:right}
-th:first-child,td:first-child{text-align:left}
-th{color:var(--muted);font-weight:700}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--muted);font-weight:600;font-size:12px}
 .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.kpi{background:#0a1020;border:1px solid #1b274e;border-radius:14px;padding:12px}
-.kpi .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-.kpi .v{font-size:19px;font-weight:800;margin-top:3px}
-.kpi .n{color:var(--muted);font-size:11px;line-height:1.45;margin-top:4px}
-.bar{height:10px;background:#141d3d;border-radius:99px;overflow:hidden;margin:8px 0 14px}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--purple))}
-.bar.negbar i{background:var(--red)}
-.var{border-top:1px solid #16204a;padding:11px 0}
-.var .nm{font-weight:800}.var .mn{color:#cdd6f2;font-size:13px;margin-top:2px;line-height:1.5}
-.var .fm{color:var(--muted);font-size:12px;font-family:ui-monospace,Menlo,monospace;margin-top:3px;word-break:break-word}
-.pill{display:inline-block;background:#1c2650;color:#cdbfff;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:800;margin-left:6px}
-.wbar{height:6px;background:#141d3d;border-radius:99px;margin-top:6px}.wbar i{display:block;height:100%;background:var(--purple);border-radius:99px}
-.btn{background:linear-gradient(90deg,var(--blue),var(--purple));color:#fff;border:0;border-radius:12px;padding:11px 18px;font-weight:800;cursor:pointer;font-size:14px}
-.btn.ghost{background:none;border:1px solid #39477a;color:#fff}
+.kpi{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:13px}
+.kpi .k{color:var(--muted);font-size:12px;font-weight:500}
+.kpi .v{font-size:19px;font-weight:700;margin-top:3px}
+.kpi .n{color:var(--dim);font-size:11px;line-height:1.45;margin-top:4px}
+.bar{height:6px;background:#1a1d24;border-radius:99px;overflow:hidden;margin:8px 0 14px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--up));border-radius:99px}
+.bar.negbar i{background:var(--down)}
+.var{border-top:1px solid var(--line);padding:12px 0}
+.var .nm{font-weight:700}
+.var .mn{color:#c9ccd3;font-size:13px;margin-top:2px;line-height:1.5}
+.var .fm{color:var(--dim);font-size:12px;font-family:ui-monospace,Menlo,monospace;margin-top:3px;word-break:break-word}
+.pill{display:inline-block;background:#191c23;color:#b9bec8;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:600;margin-left:6px}
+.wbar{height:6px;background:#1a1d24;border-radius:99px;margin-top:6px}
+.wbar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.btn{background:#1b1e25;border:1px solid #2c313b;color:#fff;border-radius:999px;padding:10px 18px;font-weight:600;cursor:pointer;font-size:14px}
+.btn:hover{background:#22262e}
 .btn:disabled{opacity:.5;cursor:wait}
-input[type=text],input[type=date],select,textarea{width:100%;background:#070b18;border:1px solid var(--line);color:#fff;border-radius:12px;padding:11px 12px;font-size:14px;margin:5px 0 10px}
-label{font-size:12px;color:var(--muted);font-weight:700;display:block;margin-top:8px}
+.btn.ghost{background:transparent;border:1px solid var(--line2);color:#e7e9ee}
+.btn.ghost:hover{background:#12151a}
+input[type=text],input[type=date],input[type=file],select,textarea{width:100%;background:#0e1014;border:1px solid var(--line2);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;margin:5px 0 10px}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+label{font-size:12px;color:var(--muted);font-weight:500;display:block;margin-top:10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1}.row .btn{flex:0 0 auto}
 .small{font-size:12px;color:var(--muted);line-height:1.55}
-.warn{background:#2a0e16;border:1px solid #7a2233;border-radius:14px;padding:12px;font-size:13px;line-height:1.55;margin-top:10px}
-.okbox{background:#131238;border:1px solid #3a3f8f;border-radius:14px;padding:12px;font-size:13px;line-height:1.55;margin-top:10px}
-.err{background:#2a0e16;border:1px solid var(--red);border-radius:14px;padding:12px;font-size:13px;margin-top:10px;white-space:pre-wrap;word-break:break-word}
-.newsitem{border-top:1px solid #16204a;padding:11px 0}
-.newsitem .t{font-weight:800;font-size:14px}
-.conn{background:#0a1020;border-left:3px solid var(--purple);padding:9px 12px;margin-top:6px;font-size:13px;line-height:1.55;border-radius:0 10px 10px 0}
-.rangebtns{display:flex;gap:6px;margin:8px 0}
-.rangebtns button{background:#0a1020;border:1px solid var(--line);color:#fff;border-radius:99px;padding:6px 13px;cursor:pointer;font-weight:700}
-.rangebtns button.on{background:var(--purple);border-color:var(--purple)}
+.warn{background:#17130a;border:1px solid #40310f;color:#f0d7a0;border-radius:16px;padding:12px;font-size:13px;line-height:1.55;margin-top:10px}
+.okbox{background:#0b1512;border:1px solid #1c3d31;color:#d3f3e7;border-radius:16px;padding:12px;font-size:13px;line-height:1.55;margin-top:10px}
+.err{background:#1a0e0a;border:1px solid #4a2216;color:#ffc9b8;border-radius:16px;padding:12px;font-size:13px;margin-top:10px;white-space:pre-wrap;word-break:break-word}
+.newsitem{border-top:1px solid var(--line);padding:12px 0}
+.newsitem .t{font-weight:700;font-size:14px}
+.conn{background:var(--card2);border-left:3px solid var(--accent);padding:10px 12px;margin-top:6px;font-size:13px;line-height:1.55;border-radius:0 12px 12px 0}
+.rangebtns{display:flex;gap:4px;margin:6px 0 10px;overflow-x:auto;scrollbar-width:none}
+.rangebtns button{flex:0 0 auto;background:transparent;border:1px solid transparent;color:var(--muted);border-radius:999px;padding:6px 13px;cursor:pointer;font-weight:600;font-size:13px}
+.rangebtns button.on{color:#fff;border-color:#4a505c;background:#0f1116}
 svg.chart{width:100%;height:auto;display:block}
-details{margin-top:10px}summary{cursor:pointer;color:var(--violet);font-weight:700;font-size:13px}
-.spin{display:inline-block;width:14px;height:14px;border:2px solid #39477a;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:8px}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:#e7e9ee;font-weight:600;font-size:14px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"⌄";color:var(--dim);font-size:16px;line-height:1}
+details[open]>summary::after{content:"⌃"}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #2a2e37;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:8px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .hidden{display:none}
-.footer-note{text-align:center;color:#6d7aa3;font-size:11px;margin-top:36px;line-height:1.7}
+.footer-note{text-align:center;color:#4a4f58;font-size:11px;margin-top:36px;line-height:1.7}
+/* ---------- REFERENCE-STYLE STOCK CARDS (inside Block 1) ---------- */
+.ai-card{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:4px 16px}
+.ai-head{display:flex;align-items:center;gap:8px;padding:12px 0 4px;font-size:16px;font-weight:700}
+.ai-head .spark{color:var(--up);font-size:16px}
+.ai-row{padding:12px 0;border-top:1px dashed #262a33;cursor:pointer}
+.ai-row:first-of-type{border-top:0}
+.ai-row .rt{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#fff;margin-bottom:4px}
+.ai-row .rt .ico{color:var(--up);font-size:14px}
+.ai-row .tx{font-size:14px;color:#d5d8df;line-height:1.55}
+.ai-row .more{color:var(--dim);font-size:12px;margin-top:4px}
+.perf{margin-top:6px}
+.perf-row{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
+.perf-vals{display:flex;justify-content:space-between;gap:12px;font-size:16px;font-weight:700;color:#fff;margin-top:2px}
+.perf-track{position:relative;height:4px;background:#1a1d24;border-radius:99px;margin:12px 0 20px}
+.perf-track i{position:absolute;top:-6px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:9px solid #fff;transform:translateX(-50%)}
+.growth{width:100%;border-collapse:collapse}
+.growth th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;padding:10px 4px;border-bottom:1px solid var(--line)}
+.growth td{padding:12px 4px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+.growth td:first-child{font-weight:500;color:#e7e9ee}
+.growth td:not(:first-child){text-align:right;font-weight:700}
+.hold{margin-top:4px}
+.hold-q{display:flex;gap:8px;overflow-x:auto;margin:6px 0 12px;scrollbar-width:none}
+.hold-q::-webkit-scrollbar{display:none}
+.hold-q span{flex:0 0 auto;font-size:12px;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:4px 11px;white-space:nowrap}
+.hold-row{display:grid;grid-template-columns:84px 1fr 62px;align-items:center;gap:10px;margin:14px 0}
+.hold-row .hl{font-size:14px;color:#e7e9ee}
+.hold-row .ht{height:5px;background:#1a1d24;border-radius:99px;overflow:hidden}
+.hold-row .ht i{display:block;height:100%;border-radius:99px}
+.hold-row .hp{text-align:right;font-size:14px;font-weight:700}
+.similar{display:flex;flex-direction:column}
+.sim-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;color:#fff;text-align:left;width:100%}
+.sim-row:first-child{border-top:0}
+.sim-row .logo{width:38px;height:38px;flex:0 0 38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;background:linear-gradient(135deg,#5b3df5,#8b6cff)}
+.sim-row .nm{font-size:15px;font-weight:600;line-height:1.25}
+.sim-row .sub{font-size:12px;color:var(--muted)}
+.sim-row .go{margin-left:auto;color:var(--dim);font-size:20px}
+/* ---------- FIXED BOTTOM ACTION BAR ---------- */
+.actionbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:none;padding:26px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(0,0,0,0),#000 42%)}
+.actionbar.show{display:block}
+.actionbar .inner{max-width:1180px;margin:0 auto;display:flex;gap:10px;align-items:stretch}
+.actionbar .note{max-width:1180px;margin:0 auto 8px;text-align:center;font-size:11px;color:var(--dim)}
+.actionbar button{border:0;border-radius:16px;font-size:17px;font-weight:700;padding:16px 10px;cursor:pointer}
+.actionbar .ab-sip{flex:0 0 78px;background:#0d0f13;border:1px solid #2a2e37;color:#fff}
+.actionbar .ab-sell{flex:1;background:var(--down);color:#fff}
+.actionbar .ab-buy{flex:1;background:var(--up);color:#fff}
+.actionbar button:hover{filter:brightness(1.07)}
+/* ---------- 2ND-SUB PAGE ---------- */
+#blockView h2{font-size:24px;font-weight:700;margin:14px 0 4px}
+#blockHost .block{width:100%}
+/* ---------- extra reference-style components ---------- */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+.fitem{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.fitem .fk{color:var(--muted);white-space:nowrap}
+.fitem .fv{font-weight:700;white-space:nowrap}
+@media(max-width:520px){.fgrid{grid-template-columns:1fr}}
+.seg{display:inline-flex;gap:6px;margin:4px 0 12px}
+.seg button{background:transparent;border:1px solid var(--line2);color:var(--muted);border-radius:999px;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer}
+.seg button.on{color:#fff;border-color:#5a606c;background:#12151a}
+.fp-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fp-col{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.fp-col .lbl{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.06em}
+.fp-col .lbl i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.fp-col .val{font-size:19px;font-weight:800;margin-top:4px}
+.fp-col .val small{font-size:12px;font-weight:600;color:var(--muted)}
+.fp-col .delta{font-size:13px;font-weight:700;margin-top:2px}
+.pivots{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:2px 16px;margin-top:10px}
+.piv-row{display:flex;justify-content:space-between;padding:11px 0;font-size:14px;font-weight:600;border-bottom:1px solid var(--line)}
+.piv-row span:first-child{color:var(--muted);font-weight:600}
+.piv-tag{display:flex;justify-content:center;margin:8px 0}
+.piv-tag span{font-size:11px;font-weight:700;letter-spacing:.06em;border-radius:999px;padding:4px 16px;color:#fff}
+.piv-tag.price span{background:var(--up)}
+.piv-tag.pivot span{background:#1b1e25;border:1px solid var(--line2)}
+.matab{width:100%;border-collapse:collapse;margin-top:8px}
+.matab th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding:8px 4px;border-bottom:1px solid var(--line);font-weight:600}
+.matab td{padding:12px 4px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600;text-align:right}
+.matab td:first-child{text-align:left;color:#e7e9ee;font-weight:500}
+.matab td.up{color:var(--up)}
+.matab td.dn{color:var(--down)}
+.dlv-box{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:12px 16px;margin-top:8px}
+.dlv-line{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);padding:5px 0}
+.dlv-line b{color:#fff;font-weight:700}
+.dlv-line.big{font-size:17px;font-weight:700;color:#fff;border-top:1px dashed #2a2e33;margin-top:6px;padding-top:10px}
+.ev{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.ev .dt{flex:0 0 46px;height:46px;border-radius:12px;border:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:14px;line-height:1.15}
+.ev .dt small{font-size:10px;color:var(--muted);font-weight:500}
+.ev .et{font-size:15px;font-weight:600}
+.ev .es{font-size:12px;color:var(--muted);margin-top:2px}
+.ev .ea{margin-left:auto;text-align:right;font-size:14px;font-weight:700;white-space:nowrap}
+.ev .ea small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.recent{display:flex;gap:10px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none;margin-top:8px}
+.recent::-webkit-scrollbar{display:none}
+.recent button{flex:0 0 78px;background:transparent;border:0;color:#fff;cursor:pointer;text-align:center;padding:0}
+.recent .av{width:52px;height:52px;margin:0 auto 6px;border-radius:16px;background:#12151a;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;color:#c9b8ff}
+.recent .rs{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent .rp{font-size:11px;font-weight:600;margin-top:2px}
+.sim-row .rt{margin-left:auto;text-align:right}
+.sim-row .price{font-size:15px;font-weight:700;white-space:nowrap}
+.sim-row .chg2{font-size:12px;font-weight:600;margin-top:2px}
+.subgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.subgrid .s{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.subgrid .s .k{font-size:11px;color:var(--muted)}
+.subgrid .s .v{font-size:15px;font-weight:700;margin-top:2px}
+.toast{position:fixed;left:50%;bottom:108px;transform:translateX(-50%);background:#15181e;border:1px solid var(--line2);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:80;box-shadow:0 10px 30px rgba(0,0,0,.6);max-width:92vw;text-align:center}
+.toast.hidden{display:none}
+.sec-note{color:var(--dim);font-size:12px;margin:-2px 0 10px}
+/* ---------- E · Bloomberg-style key-stats tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.tile{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 11px;min-width:0}
+.tile b{display:block;font-size:16px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile span{display:block;color:var(--muted);font-size:10.5px;line-height:1.35;margin-top:2px}
+@media(max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ---------- B · TradingView-style indicator chips + OHLC strip ---------- */
+.indchips{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.indchips button{background:#0f1116;border:1px solid var(--line2);color:var(--muted);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.indchips button.on{background:var(--up);color:#03150e;border-color:var(--up)}
+.indchips button:hover{filter:brightness(1.08)}
+.ohlc{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;margin:8px 0 2px;font-size:12px;color:var(--muted)}
+.ohlc b{color:#fff;font-weight:700;margin-left:4px}
+.chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:4px}
+.chart-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+/* ---------- C · Kite-style watchlist + market-depth ladder ---------- */
+.wl{display:flex;flex-direction:column}
+.wl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:#fff;padding:10px 2px;cursor:pointer;text-align:left;font-size:14px}
+.wl-row:last-child{border-bottom:0}
+.wl-row:hover{background:#0f1116}
+.wl-row.mine{background:#111318;border-radius:10px}
+.wl-row .ws{font-weight:700}
+.wl-row .wsub{font-size:11px;color:var(--muted)}
+.wl-row .wp{font-weight:700;white-space:nowrap}
+.wl-row .wc{font-size:12px;font-weight:700;min-width:64px;text-align:right}
+.ladder{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.ladder .lrow{display:grid;grid-template-columns:38px 1fr 52px;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.ladder .lbar{height:7px;border-radius:3px;background:#16352a}
+.ladder .lbar.ask{background:#3a1c14}
+.ladder .lq{text-align:right;color:#fff;font-weight:700}
+/* ---------- D · Tickertape-style scorecard ring + scored bars ---------- */
+.sc-wrap{display:flex;gap:14px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.sc-ring{width:74px;height:74px;flex:0 0 74px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.sc-ring i{width:58px;height:58px;border-radius:50%;background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:19px;line-height:1;color:#fff}
+.sc-ring i small{font-size:9px;color:var(--muted);font-weight:500;margin-top:2px}
+.sc-bars{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.sc-row{display:grid;grid-template-columns:70px 1fr 30px;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.sc-row .sc-track{height:6px;background:#1a1d24;border-radius:99px;overflow:hidden}
+.sc-row .sc-track i{display:block;height:100%;border-radius:99px}
+.sc-row .sc-v{text-align:right;color:#fff;font-weight:700}
+@media(max-width:380px){.sc-wrap{flex-direction:column;align-items:flex-start}}
+/* ---------- ✦ Explainer (travelling popup) ---------- */
+.ex-chip{display:inline-flex;align-items:center;gap:5px;background:#15131f;border:1px solid #2e2a4a;color:#c9b8ff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;margin:4px 0 2px}
+.ex-chip:hover{background:#1c1830}
+.sec .info{cursor:pointer}
+.explain-fab{position:fixed;right:16px;bottom:22px;z-index:70;width:52px;height:52px;border-radius:50%;border:1px solid #3a3366;background:radial-gradient(circle at 30% 25%,#2a2350,#12101e 70%);color:#c9b8ff;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;transition:bottom .2s}
+.explain-fab:hover{border-color:var(--accent);color:#fff}
+.explain-fab.up{bottom:108px}
+.ex-mask{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.66);display:flex;align-items:flex-end;justify-content:center;padding:14px}
+.ex-mask.hidden{display:none}
+.ex-pop{width:min(560px,100%);max-height:84vh;overflow-y:auto;background:rgba(16,18,24,.84);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border:1px solid rgba(74,80,92,.55);border-radius:22px;padding:16px 18px;box-shadow:0 24px 70px rgba(0,0,0,.8)}
+@media(min-width:700px){.ex-mask{align-items:center}}
+.ex-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ex-head .ex-spark{color:var(--up);font-size:17px}
+.ex-head b{font-size:17px}
+.ex-close{margin-left:auto;background:#15181e;border:1px solid var(--line2);color:#fff;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:13px;line-height:1}
+.ex-block{margin-top:10px}
+.ex-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:3px}
+.ex-text{font-size:14px;color:#d5d8df;line-height:1.6}
+.ex-facts{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin-top:10px}
+.ex-facts div{font-size:13px;color:#d5d8df;padding:3px 0}
+.ex-topics{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.ex-topics.hidden{display:none}
+.ex-topics button{background:#15181e;border:1px solid var(--line2);color:#d5d8df;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
+.ex-topics button:hover{border-color:var(--accent);color:#fff}
+.ex-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.ex-name{font-size:10px;letter-spacing:.12em;color:#8b6cff;font-weight:800;text-transform:uppercase;margin-right:2px}
+/* ORBI chat inside the popup */
+.ex-sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ex-sug button{background:rgba(21,24,30,.9);border:1px solid var(--line2);color:#d5d8df;border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer}
+.ex-sug button:hover{border-color:var(--accent);color:#fff}
+.ex-chat{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ex-chat:empty{display:none}
+.ex-msg{font-size:13.5px;line-height:1.55;padding:8px 12px;border-radius:14px;max-width:92%;word-break:break-word}
+.ex-msg.ai{background:rgba(21,24,30,.92);border:1px solid var(--line);color:#d5d8df;align-self:flex-start;border-bottom-left-radius:4px}
+.ex-msg.me{background:rgba(52,42,110,.75);border:1px solid #443a8a;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.ex-msg b{color:#fff}
+.ex-chatbar{display:flex;gap:8px;align-items:center;margin-top:10px;background:rgba(10,11,15,.72);border:1px solid var(--line2);border-radius:999px;padding:4px 4px 4px 6px}
+.ex-chatbar input{flex:1 1 auto;margin:0 !important;border:0 !important;background:transparent !important;padding:9px 10px !important;border-radius:999px !important;font-size:14px;min-width:0}
+.ex-chatbar input:focus{outline:none}
+.ex-chatbar button{flex:0 0 auto;background:var(--accent);border:0;color:#fff;font-weight:700;border-radius:999px;padding:9px 16px;font-size:13px;cursor:pointer}
+.ex-chatbar button:hover{filter:brightness(1.1)}
+.ex-chatbar button:disabled{opacity:.5;cursor:wait}
+/* tappable metric labels */
+.tterm{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;border-bottom:1px dotted #4a4f58;text-align:left;line-height:inherit}
+.tterm:hover,.tterm:focus-visible{border-bottom-color:var(--accent);color:#fff}
+.tterm::after{content:"ⓘ";font-size:.72em;color:var(--dim);margin-left:4px;vertical-align:1px;border:0}
+/* reading ("good or bad") bar inside the term popup */
+.hb{margin:10px 0 4px}
+.hb-track{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,#ff6b3d 0%,#f0a52e 42%,#d7d24a 58%,#16c784 100%);opacity:.95}
+.hb-mark{position:absolute;top:-5px;width:2px;height:18px;background:#fff;border-radius:2px;transform:translateX(-50%);box-shadow:0 0 0 2px rgba(0,0,0,.55)}
+.hb-mark.ind{top:-2px;height:12px;background:#c9b8ff;width:2px}
+.hb-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:5px;letter-spacing:.03em}
+.hb-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.hb-verdict{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px}
+.hb-verdict.s3{background:#0d1f19;color:#9fe8c9;border:1px solid #1c3d31}
+.hb-verdict.s2{background:#141c14;color:#cfe6a8;border:1px solid #2a3a22}
+.hb-verdict.s1{background:#1d1a10;color:#f0d7a0;border:1px solid #40310f}
+.hb-verdict.s0{background:#1e120e;color:#ffb39b;border:1px solid #4a2216}
 </style></head><body>
 <div class="orbit-bg" aria-hidden="true">
 <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
@@ -106,55 +345,105 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--violet);font-weight:7
 <div class="wrap">
 <!-- ============ HOME ============ -->
 <div id="homeView">
-  <div class="eyebrow">Research · Explained Simply · Private</div>
   <h1 class="logo">ORBIT</h1>
-  <p class="tagline">One search. Every stock, explained in plain English — what it means, the exact maths, and how much the AI actually trusts it.</p>
-
   <div class="taskbar">
     <div class="bar">
-      <input id="homeSearch" type="text" placeholder="Search a stock — try RELIANCE, TCS, SBIN…" autocomplete="off">
-      <button id="homeGo">Open stock →</button>
+      <input id="homeSearch" type="text" placeholder="Search a stock — RELIANCE, TCS, SBIN…" autocomplete="off">
+      <button id="homeGo">Search</button>
     </div>
     <div id="homeSuggest" class="suggest hidden"></div>
   </div>
-  <p class="caption"><b>Start typing</b> — tickers fill in automatically · Press <b>Enter</b> to open the stock page · <b>Personal research only, not investment advice</b></p>
-
-  <div class="rec-title">★ Recommended for you — stocks ORBIT has data for</div>
-  <div id="recGrid" class="rec-grid"><p class="small">Loading recommendations from the ORBIT data service…</p></div>
+  <div id="recGrid" class="rec-grid"><p class="small">Loading…</p></div>
   <div id="recFallback" class="rec-grid"></div>
-
-  <p class="powered">Powered by <b>TejHQ daily prices</b> · <b>Yahoo / NSE-BSE archive</b> · <b>GitHub Indian-market datasets</b> · <b>World Bank macro</b> · <b>your own Screener export &amp; newsletters</b><br>
-  Behind the scenes, the ORBIT Data Service fetches, verifies and structures all of this — the analysis above is what it sends to ORBIT. Prices can be delayed or revised. Nothing here is a forecast, recommendation or trade.</p>
+  <p class="powered">Personal research only, not investment advice · Data: TejHQ · Yahoo · GitHub Indian-market archive · World Bank · your own Screener export &amp; newsletters</p>
 </div>
 
 <!-- ============ STOCK PAGE ============ -->
+<div id="blockView" class="hidden">
+  <div class="topnav"><button class="back" id="blockBackBtn">← Back to stock</button><span class="small" id="blockCrumb">ORBIT / stock / block</span></div>
+  <h2 id="blockTitle" style="font-size:26px;margin:16px 0 4px">Block</h2>
+  <p class="subhead" id="blockSub"></p>
+  <div id="blockHost"></div>
+</div>
+
 <div id="stockView" class="hidden">
-  <div class="topnav"><button class="back" id="backBtn">← All stocks</button><span class="small" id="stockCrumb">ORBIT / stock</span></div>
-  <div class="stock-head"><h2 id="stSym">—</h2><span class="co" id="stCompany"></span></div>
-  <p class="subhead" id="stSub">Loading from the ORBIT Data Service…</p>
+  <div class="topnav">
+    <button class="back" id="backBtn" aria-label="All stocks">←</button>
+    <span class="ttl" id="stSym">—</span>
+    <span class="exch" id="stExch">NSE</span>
+    <span class="small" id="stockCrumb" style="margin-left:auto">ORBIT</span>
+  </div>
+  <div class="pricehead">
+    <div>
+      <p class="co-name" id="stCompany"></p>
+      <div class="ltp" id="stLtp">—</div>
+      <div class="chg" id="stChg"><span class="small">No price stored yet</span></div>
+    </div>
+    <div style="text-align:right">
+      <span class="pill" id="stBadge">stored close</span>
+      <div class="stamp" id="stStamp"></div>
+    </div>
+  </div>
+  <p class="subhead" id="stSub">Loading…</p>
+  <div class="chips" id="stockChips">
+    <button data-go="blkFund" class="on">Overview</button>
+    <button data-go="blkFund">Fundamentals</button>
+    <button data-go="blkCharts">Technicals</button>
+    <button data-go="blkNews">News</button>
+    <button data-go="blkVars">ORBIT AI</button>
+    <button data-go="blkModels">AI models</button>
+    <button data-go="blkRoom">Data room</button>
+  </div>
   <div id="stFetchBox"></div>
 
   <div class="blocks">
-    <section class="block" id="blkFund">
-      <div class="kicker">Block 1 · Fundamentals</div><h3>Fundamental analysis</h3>
-      <p class="desc">Derived data served by the Data Service from exchange filings, Screener-style statements and free libraries — margins, growth (CAGR) and debt, with the period each number belongs to. Missing numbers say “not in stored statements”, never guessed.</p>
-      <div id="fundBody"><p class="small"><span class="spin"></span>Asking the Data Service for statements…</p></div>
+    <section class="block" id="blkFund" style="position:relative">
+      <button class="btn ghost" id="storeNeonBtn" style="position:absolute;top:16px;right:50px;padding:7px 13px;font-size:13px" title="Fetch online + GitHub libraries, analyse, and save to Neon for fast/offline use">💾 Store in Neon</button>
+      <div class="kicker">Block 1 · Fundamentals</div><h3>Fundamentals</h3>
+      <button class="ex-chip" data-topic="fund">✦ Explain this block</button>
+      <div id="storeNeonMsg"></div>
+      <div id="keyStats"></div>
+      <div id="aiInsights"></div>
+      <div id="perfBody"></div>
+      <div id="fundGrid"></div>
+      <div id="finPerfBody"></div>
+      <div id="growthBody"></div>
+      <div id="gapBody"></div>
+      <div id="screenerBody"></div>
+      <div id="holdingBody"></div>
+      <div id="similarBody"></div>
+      <div id="watchBody"></div>
+      <details id="fundDetails"><summary>All fundamentals — ratios, statements &amp; peers</summary>
+        <div id="fundBody"><p class="small"><span class="spin"></span>Asking the Data Service for statements…</p></div>
+      </details>
     </section>
 
     <section class="block" id="blkVars">
       <div class="kicker">Block 2 · ORBIT's own AI</div><h3>Variables ORBIT created itself</h3>
       <p class="desc">The agent invents its own variables from prices, statements, ownership and newsletters, derives new ones with maths, then <b>measures</b> each variable's weight on history it did not learn from. Weak variables get ~zero weight — shown honestly.</p>
+      <button class="ex-chip" data-topic="vars">✦ Explain this block</button>
+      <div id="scoreBody"></div>
       <div id="varsBody"><p class="small"><span class="spin"></span>ORBIT is building and weighing its variables…</p></div>
     </section>
 
     <section class="block" id="blkCharts">
       <div class="kicker">Block 3 · Charts</div><h3>Graphs, charts &amp; price story</h3>
       <p class="desc">Price history from the verified Data Service series. Hover the chart for exact values. Red is only ever used for down moves and warnings.</p>
+      <button class="ex-chip" data-topic="charts">✦ Explain this block</button>
       <div class="rangebtns" id="rangeBtns">
         <button data-r="21">1M</button><button data-r="63">3M</button><button data-r="126">6M</button><button data-r="252">1Y</button><button data-r="0" class="on">All</button>
       </div>
+      <div class="indchips" id="indChips">
+        <button data-ind="ma50" class="on">MA 50</button>
+        <button data-ind="ema20" class="on">EMA 20</button>
+        <button data-ind="rsi">RSI 14</button>
+        <button data-ind="volume">Volume</button>
+      </div>
       <div id="chartBody"><p class="small"><span class="spin"></span>Drawing the chart…</p></div>
-      <div id="techBody" style="margin-top:10px"></div>
+      <div id="techBody"></div>
+      <div id="pivBody"></div>
+      <div id="maBody"></div>
+      <div id="dlvBody"></div>
       <div id="barsBody"></div>
       <details><summary>🗺 Sector heatmap — all your stocks, coloured by 3-month return</summary>
         <div id="heatBody"><p class="small"><span class="spin"></span>Building the heatmap…</p></div></details>
@@ -165,6 +454,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--violet);font-weight:7
     <section class="block" id="blkNews">
       <div class="kicker">Block 4 · Newsletter AI</div><h3>News assessment &amp; topic connection</h3>
       <p class="desc">Ask about <b>any topic</b> — “rate hike”, “big order”, “promoter pledge” — and the AI searches your newsletters and stored news, then explains whether and how that topic connects to this stock. Paste a newsletter to teach it.</p>
+      <button class="ex-chip" data-topic="news">✦ Explain this block</button>
       <label>Ask about a topic / question</label>
       <div class="row"><input type="text" id="topicQ" placeholder="e.g. interest rate hike, new order win, FII selling…"><button class="btn" id="topicBtn">Find connection</button></div>
       <div id="topicResult"></div>
@@ -174,12 +464,14 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--violet);font-weight:7
         <button class="btn ghost" id="newsBtn">Mine this newsletter</button>
         <div id="newsResult"></div>
       </details>
+      <div id="eventsWrap"></div>
       <div id="newsList" style="margin-top:12px"></div>
     </section>
 
     <section class="block" id="blkModels">
       <div class="kicker">Block 5 · Other AI models</div><h3>External models that can help analyse this stock</h3>
       <p class="desc">Pretrained models you can bolt on. Honest truth: none of them knows this company, and independent tests put zero-shot direction calls near chance. Use them as scenarios next to ORBIT's auditable score — never as signals.</p>
+      <button class="ex-chip" data-topic="models">✦ Explain this block</button>
       <div class="row">
         <select id="kVariant"><option value="mini">Kronos-mini (fast, CPU)</option><option value="small">Kronos-small</option><option value="base">Kronos-base (heavier)</option></select>
         <select id="kHorizon"><option value="5">Next week</option><option value="21" selected>Next month</option><option value="63">Next quarter</option></select>
@@ -192,6 +484,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--violet);font-weight:7
     <section class="block" id="blkRoom">
       <div class="kicker">Block 6 · Your data room</div><h3>Your data, trust checks &amp; notes</h3>
       <p class="desc">Add your own files — the Data Service verifies every row and labels its source, so imported prices are never silently merged into verified data. Your notes and trust summary live here.</p>
+      <button class="ex-chip" data-topic="room">✦ Explain this block</button>
       <div id="trustBody"></div>
       <label>Import a CSV (prices / statements / Screener export / newsletters)</label>
       <select id="impDataset">
@@ -225,10 +518,44 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--violet);font-weight:7
         <button class="btn ghost" id="pfBtn">Add practice buy</button>
       </div>
       <div id="pfBody"></div>
+      <label style="margin-top:16px;color:#ff8f9a">⚠ Clear stored data in Neon (cannot be undone)</label>
+      <div class="row">
+        <button class="btn ghost" id="clearStockBtn" style="border-color:#7a2233;color:#ffb3ba">Clear THIS stock from Neon</button>
+        <button class="btn ghost" id="clearAllBtn" style="border-color:#7a2233;color:#ffb3ba">Clear ALL data from Neon</button>
+      </div>
+      <div id="clearMsg"><p class="small">Storage: ORBIT shows live data first and saves to Neon ONLY when you tap “💾 Store in Neon” in Block 1 — so Neon does not pile up. Re-fetching the same stock overwrites old rows (no duplicates). <span id="storageInfo">Loading storage size…</span></p></div>
     </section>
   </div>
+  <div class="sec" style="margin-top:28px">Recently viewed</div>
+  <div id="recentBody" class="recent"></div>
   <p class="footer-note">ORBIT summarises historical patterns from verified data — it is not a forecast, recommendation or trade execution.<br>Data Service sources: TejHQ (personal research, no exchange licence) · Yahoo via yfinance (unofficial) · GitHub Indian-market archive (personal/non-commercial) · World Bank WDI.</p>
 </div>
+<div class="actionbar" id="actionBar">
+  <div class="note">Practice portfolio only — no real trades</div>
+  <div class="inner">
+    <button class="ab-sip" id="abSip" title="Record a practice SIP">SIP</button>
+    <button class="ab-sell" id="abSell" title="Practice sell (remove holding)">Sell</button>
+    <button class="ab-buy" id="abBuy" title="Practice buy">Buy</button>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+</div>
+
+<!-- ✦ Travelling explainer / term popup (shared by the floating button, block chips and every tappable number) -->
+<button id="explainFab" class="explain-fab" aria-label="Ask ORBI — explain or navigate" title="Ask ORBI — explain anything, or say &quot;open charts&quot;">✦</button>
+<div id="explainMask" class="ex-mask hidden" role="dialog" aria-modal="true" aria-labelledby="exTitle">
+  <div class="ex-pop">
+    <div class="ex-head"><span class="ex-spark">✦</span><span class="ex-name" id="exName">ORBI</span><b id="exTitle">Explain</b><button class="ex-close" id="exClose" aria-label="Close explanation">✕</button></div>
+    <div id="exBody" class="ex-body"></div>
+    <div id="exChat" class="ex-chat"></div>
+    <div id="exSug" class="ex-sug"></div>
+    <div class="ex-chatbar">
+      <input id="exAsk" type="text" placeholder="Ask ORBI — “is it good?”, “industry average?”, “open charts”, “open TCS”…" autocomplete="off" maxlength="300">
+      <button id="exSend" type="button">Ask</button>
+    </div>
+    <div class="ex-foot"><span id="exNote" class="small">ORBI explains only what ORBIT shows (stored data + glossary) and can navigate for you. Not investment advice.</span><button class="btn ghost" id="exMore" style="padding:6px 12px;font-size:12px;flex:0 0 auto">All topics ›</button></div>
+    <div id="exTopics" class="ex-topics hidden"></div>
+  </div>
 </div>
 
 <script>
@@ -249,9 +576,11 @@ const homeInput=$("#homeSearch"), sugBox=$("#homeSuggest");
 async function loadSuggest(q){
   try{
     const r=await api("/api/suggest?q="+encodeURIComponent(q));
-    const list=r.suggestions||[];
-    if(!list.length){sugBox.classList.add("hidden");return}
-    sugBox.innerHTML=list.map(s=>"<button data-sym='"+esc(s)+"'><span><b>"+esc(s)+"</b></span><span class='hint'>Open stock →</span></button>").join("");
+    const list=r.items||(r.suggestions||[]).map(s=>({s:s,n:""}));
+    const custom=r.custom_ticker||null;
+    if(!list.length&&!custom){sugBox.classList.add("hidden");return}
+    sugBox.innerHTML=list.map(it=>"<button data-sym='"+esc(it.s)+"'><span class='nm'><b>"+esc(it.s)+"</b>"+(it.n?" <span class='hint'>"+esc(it.n)+"</span>":"")+"</span><span class='hint'>Open ›</span></button>").join("")+
+      (custom?"<button data-sym='"+esc(custom)+"'><span class='nm'><b>"+esc(custom)+"</b></span><span class='hint'>Open &amp; fetch online ›</span></button>":"");
     sugBox.classList.remove("hidden");
     sugBox.querySelectorAll("button").forEach(b=>b.addEventListener("mousedown",e=>{e.preventDefault();openStock(b.dataset.sym)}));
   }catch(e){sugBox.classList.add("hidden")}
@@ -275,17 +604,16 @@ async function loadRecommendations(){
     const [ov,sg]=await Promise.allSettled([api("/api/overview"),api("/api/suggest?q=")]);
     const stocks=(ov.status==="fulfilled"&&ov.value.stocks)||[];
     if(stocks.length){
-      grid.innerHTML=stocks.map(s=>{
+      grid.innerHTML=stocks.slice(0,4).map(s=>{
         const r3=s.return_3m_pct;
-        return "<button class='rec' data-sym='"+esc(s.symbol)+"'><div class='sym'>"+esc(s.symbol)+"</div><div class='co'>"+esc(s.company||"")+"</div>"+
-        "<div class='px'>₹"+fmt(s.last_close)+"</div>"+
-        "<div class='small'>3M <span class='"+cls(r3)+"'>"+(r3==null?"—":fmt(r3)+"%")+"</span> · AI: "+esc(s.ai_verdict||"—")+"</div></button>";
+        return "<button class='rec' data-sym='"+esc(s.symbol)+"'><div><div class='sym'>"+esc(s.symbol)+"</div><div class='co'>"+esc(s.company||"")+"</div></div>"+
+        "<div><div class='px'>₹"+fmt(s.last_close)+"</div>"+
+        "<div class='small'>3M <span class='"+cls(r3)+"'>"+(r3==null?"—":fmt(r3)+"%")+"</span></div></div></button>";
       }).join("");
     }else{
-      grid.innerHTML="<p class='small'>No stock data saved yet. Search any ticker above — the Data Service will fetch and verify it for you.</p>";
+      grid.innerHTML="<p class='small' style='grid-column:1/-1;text-align:center'>No stocks stored yet — search any ticker above.</p>";
     }
-    const known=(sg.status==="fulfilled"&&sg.value.suggestions)||[];
-    fb.innerHTML=known.slice(0,18).map(s=>"<button class='rec' data-sym='"+esc(s)+"'><div class='sym'>"+esc(s)+"</div><div class='co'>Tap to open →</div></button>").join("");
+    fb.innerHTML="";
   }catch(e){grid.innerHTML="<p class='small'>Could not load recommendations: "+esc(e.message)+"</p>"}
   document.querySelectorAll(".rec").forEach(b=>b.addEventListener("click",()=>openStock(b.dataset.sym)));
 }
@@ -293,14 +621,54 @@ $("#backBtn").addEventListener("click",()=>{location.hash="#/"});
 
 /* ---------- STOCK PAGE ---------- */
 let currentSym=null, priceSeries=[], chartRange=0, autoFetchTried=false;
+const BLOCK_TITLES={fund:"Block 1 · Fundamentals",vars:"Block 2 · ORBIT's AI variables",charts:"Block 3 · Charts, heatmap & map",news:"Block 4 · Newsletter AI",models:"Block 5 · Other AI models",room:"Block 6 · Your data room"};
+let currentBlock=null;
+function openBlock(sym,key){
+  if(!BLOCK_TITLES[key])return;
+  if(location.hash!=="#/stock/"+sym+"/"+key)location.hash="#/stock/"+encodeURIComponent(sym)+"/"+key;
+  else renderBlockPage(sym,key);
+}
+function renderBlockPage(sym,key){
+  currentBlock=key;currentSym=sym;
+  const src=document.querySelector("#blk"+key.charAt(0).toUpperCase()+key.slice(1))||document.querySelector({fund:"#blkFund",vars:"#blkVars",charts:"#blkCharts",news:"#blkNews",models:"#blkModels",room:"#blkRoom"}[key]);
+  $("#homeView").classList.add("hidden");$("#stockView").classList.add("hidden");$("#blockView").classList.remove("hidden");
+  $("#blockTitle").textContent=(BLOCK_TITLES[key]||key)+" — "+sym;
+  $("#blockCrumb").textContent="ORBIT / "+sym+" / "+(BLOCK_TITLES[key]||key);
+  $("#blockSub").textContent="2nd-sub page inside ORBIT. Same live data as the block — nothing new is saved to Neon by opening this page.";
+  const host=$("#blockHost");
+  // MOVE (not clone) the block so its buttons/inputs keep working. Back returns it.
+  if(src){host.innerHTML="";host.appendChild(src)}
+  else host.innerHTML="<p class='small'>Block content will appear here after the stock loads.</p>";
+  window.scrollTo({top:0});
+}
+$("#blockBackBtn").addEventListener("click",()=>{restoreBlockToStock();location.hash="#/stock/"+encodeURIComponent(currentSym||"")});
+function restoreBlockToStock(){
+  const host=$("#blockHost");
+  const blk=host&&host.firstElementChild;
+  if(blk&&blk.classList&&blk.classList.contains("block")){
+    const grid=document.querySelector("#stockView .blocks");
+    if(grid)grid.appendChild(blk);
+  }
+  if(host)host.innerHTML="";
+}
 function route(){
+  const mb=location.hash.match(/^#\/stock\/([^\/]+)\/([a-z]+)/);
   const m=location.hash.match(/^#\/stock\/([^\/]+)/);
-  if(m){$("#homeView").classList.add("hidden");$("#stockView").classList.remove("hidden");renderStock(decodeURIComponent(m[1]).toUpperCase())}
-  else{$("#stockView").classList.add("hidden");$("#homeView").classList.remove("hidden");loadRecommendations()}
+  if(mb){const sym=decodeURIComponent(mb[1]).toUpperCase();$("#homeView").classList.add("hidden");$("#blockView").classList.remove("hidden");$("#stockView").classList.add("hidden");currentSym=sym;renderStock(sym,true).then(()=>renderBlockPage(sym,mb[2]))}
+  else if(m){restoreBlockToStock();$("#blockView").classList.add("hidden");$("#homeView").classList.add("hidden");$("#stockView").classList.remove("hidden");renderStock(decodeURIComponent(m[1]).toUpperCase())}
+  else{restoreBlockToStock();$("#blockView").classList.add("hidden");$("#stockView").classList.add("hidden");$("#homeView").classList.remove("hidden");loadRecommendations()}
 }
 window.addEventListener("hashchange",route);
 
-function kpi(k,v,note,negGood){return "<div class='kpi'><div class='k'>"+esc(k)+"</div><div class='v "+(negGood?"":cls(v))+"'>"+esc(v)+"</div>"+(note?"<div class='n'>"+esc(note)+"</div>":"")+"</div>"}
+/* Every metric label is a tappable term: opens ORBI's explain popup with the definition,
+   the industry median (stored peers) and a good/bad reading bar. */
+const LABEL_TERM={"Latest period":"period","Revenue (latest)":"revenue","Revenue CAGR":"rev_cagr","Profit (PAT) CAGR":"pat_cagr","Operating margin":"opm","Net margin":"npm","Revenue YoY":"revenue_yoy","Debt ÷ revenue":"debt_to_rev","Cash backing (OCF÷PAT)":"ocf_pat","ROCE":"roce","1M return":"return","3M return":"return","6M return":"return","1Y return":"return","RSI-14":"rsi","Volatility 20d (ann.)":"volatility","vs SMA-50":"vs_sma","vs SMA-200":"vs_sma","vs NIFTY 3M (pp)":"vs_nifty"};
+function termBtn(label,key,raw,shown){
+  const k=key||LABEL_TERM[label]||null;
+  if(!k)return esc(shown==null?label:shown);
+  return "<button type='button' class='tterm' data-term='"+esc(k)+"'"+(raw!==null&&raw!==undefined&&raw!==""&&isFinite(Number(raw))?" data-val='"+esc(Number(raw))+"'":"")+" data-label='"+esc(label||k)+"'>"+esc(shown==null?label:shown)+"</button>";
+}
+function kpi(k,v,note,negGood,termKey,raw){return "<div class='kpi'><div class='k'>"+termBtn(k,termKey,raw)+"</div><div class='v "+(negGood?"":cls(v))+"'>"+esc(v)+"</div>"+(note?"<div class='n'>"+esc(note)+"</div>":"")+"</div>"}
 function num(v){return (v===null||v===undefined||v==="")?null:Number(v)}
 
 function renderFundamentals(analysis,financials,health){
@@ -310,7 +678,12 @@ function renderFundamentals(analysis,financials,health){
   const latest=rows[rows.length-1]||(analysis&&analysis.latest_financial_period)||null;
   let html="";
   const f=(k)=>latest?num(latest[k]):null;
-  const rev=f("revenue"),op=f("operating_profit"),np=f("net_profit"),debt=f("total_debt"),ocf=f("operating_cash_flow");
+  /* Values from Yahoo/GitHub libraries are raw rupees (amount_unit:"INR") → show in ₹ crore.
+     Screener exports are already in crore, so only convert rows marked as raw INR. */
+  const rawInr=(p)=>p&&p.amount_unit==="INR";
+  const toCr=(v,p)=>v==null?null:(rawInr(p)?v/1e7:v);
+  const revR=f("revenue"),opR=f("operating_profit"),npR=f("net_profit"),debtR=f("total_debt"),ocfR=f("operating_cash_flow");
+  const rev=toCr(revR,latest),np=toCr(npR,latest);
   function cagr(key){
     const pts=rows.filter(p=>num(p[key])!=null&&num(p[key])>0&&p.period_end).map(p=>({t:new Date(p.period_end),v:num(p[key])})).filter(p=>!isNaN(p.t));
     if(pts.length<2)return null;
@@ -319,30 +692,32 @@ function renderFundamentals(analysis,financials,health){
     return (Math.pow(b.v/a.v,1/yrs)-1)*100;
   }
   const revC=cagr("revenue"), npC=cagr("net_profit");
-  const opm=(rev&&op!=null)?op/rev*100:null, npm=(rev&&np!=null)?np/rev*100:null;
-  const dtr=(rev&&debt!=null)?debt/rev:null, ocfr=(np&&ocf!=null&&np!==0)?ocf/np:null;
+  const opm=(revR&&opR!=null)?opR/revR*100:null, npm=(revR&&npR!=null)?npR/revR*100:null;
+  const dtr=(revR&&debtR!=null)?debtR/revR:null, ocfr=(npR&&ocfR!=null&&npR!==0)?ocfR/npR:null;
   const fin=(analysis&&analysis.financial_findings)||[];
   const yoy=fin.find(x=>x.metric==="revenue_change_yoy_pct");
-  /* ROCE proxy: operating profit ÷ revenue is margin; true ROCE needs capital-employed which we may not store reliably — say so. */
-  const roceNote=latest&&(latest.capital_employed!=null||latest.net_worth!=null||latest.equity!=null)?"capital employed present in statements":"capital-employed not stored reliably, so true ROCE is not invented here";
-  const roceVal=latest&&num(latest.capital_employed)?(op!=null?op/num(latest.capital_employed)*100:null):null;
+  /* ROCE proxy: latest-quarter operating profit ÷ (total assets − current liabilities).
+     Not annualised, so it is labelled a rough proxy — never presented as a filing ROCE. */
+  const ce=latest?num(latest.capital_employed):null;
+  const roceNote=ce!=null&&opR!=null?"latest-quarter operating profit ÷ capital employed (total assets − current liabilities); not annualised — a rough proxy, not a filing ROCE":"capital employed not in stored statements, so ROCE is not invented here";
+  const roceVal=(ce!=null&&opR!=null)?opR/ce*100:null;
   html+="<div class='kgrid'>"+
-    kpi("Latest period",latest?(latest.period_end||"—"):"No statements","from Data Service")+
-    kpi("Revenue (latest)",rev==null?"—":"₹"+fmt(rev,0)+" Cr",latest?"period ended "+latest.period_end:"not in stored statements")+
-    kpi("Revenue CAGR",revC==null?"—":fmt(revC)+"%","compound yearly growth, first → latest stored period")+
-    kpi("Profit (PAT) CAGR",npC==null?"—":fmt(npC)+"%","net profit, first → latest stored period")+
-    kpi("Operating margin",opm==null?"—":fmt(opm)+"%","operating profit ÷ revenue")+
-    kpi("Net margin",npm==null?"—":fmt(npm)+"%","net profit ÷ revenue")+
-    kpi("Revenue YoY",yoy?fmt(yoy.value)+"%":"—","vs same period last year")+
-    kpi("Debt ÷ revenue",dtr==null?"—":fmt(dtr,2)+"×","lower is generally safer")+
-    kpi("Cash backing (OCF÷PAT)",ocfr==null?"—":fmt(ocfr,2)+"×","near 1 or above = profit backed by real cash")+
-    kpi("ROCE",roceVal==null?"—":fmt(roceVal)+"%",roceNote)+
+    kpi("Latest period",latest?(latest.period_end||"—"):"No statements","from Data Service",false,"period")+
+    kpi("Revenue (latest)",rev==null?"—":"₹"+fmt(rev,0)+" Cr",latest?"period ended "+latest.period_end+(latest.period_type?" ("+latest.period_type+")":""):"not in stored statements",false,"revenue",rev)+
+    kpi("Revenue CAGR",revC==null?"—":fmt(revC)+"%","compound yearly growth, first → latest stored period",false,"rev_cagr",revC)+
+    kpi("Profit (PAT) CAGR",npC==null?"—":fmt(npC)+"%","net profit, first → latest stored period",false,"pat_cagr",npC)+
+    kpi("Operating margin",opm==null?"—":fmt(opm)+"%","operating profit ÷ revenue",false,"opm",opm)+
+    kpi("Net margin",npm==null?"—":fmt(npm)+"%","net profit ÷ revenue",false,"npm",npm)+
+    kpi("Revenue YoY",yoy?fmt(yoy.value)+"%":"—","vs same period last year",false,"revenue_yoy",yoy?yoy.value:null)+
+    kpi("Debt ÷ revenue",dtr==null?"—":fmt(dtr,2)+"×","lower is generally safer",false,"debt_to_rev",dtr)+
+    kpi("Cash backing (OCF÷PAT)",ocfr==null?"—":fmt(ocfr,2)+"×","near 1 or above = profit backed by real cash",false,"ocf_pat",ocfr)+
+    kpi("ROCE",roceVal==null?"—":fmt(roceVal)+"%",roceNote,false,"roce",roceVal)+
     "</div>";
   html+="<div id='peerBody' style='margin-top:14px'><p class='small'><span class='spin'></span>Loading same-sector peers…</p></div>";
   if(rows.length){
     const show=rows.slice(-8).reverse();
     html+="<div style='overflow-x:auto;margin-top:14px'><table><tr><th>Period ended</th><th>Revenue</th><th>Op. profit</th><th>Net profit</th><th>Debt</th><th>Op. cash flow</th></tr>"+
-    show.map(p=>"<tr><td>"+esc(p.period_end||"—")+"</td><td>"+fmt(num(p.revenue),0)+"</td><td>"+fmt(num(p.operating_profit),0)+"</td><td>"+fmt(num(p.net_profit),0)+"</td><td>"+fmt(num(p.total_debt),0)+"</td><td>"+fmt(num(p.operating_cash_flow),0)+"</td></tr>").join("")+"</table></div>";
+    show.map(p=>"<tr><td>"+esc(p.period_end||"—")+(p.filled_from_annual&&p.filled_from_annual.length?" <span class='small'>*</span>":"")+"</td><td>"+fmt(toCr(num(p.revenue),p),0)+"</td><td>"+fmt(toCr(num(p.operating_profit),p),0)+"</td><td>"+fmt(toCr(num(p.net_profit),p),0)+"</td><td>"+fmt(toCr(num(p.total_debt),p),0)+"</td><td>"+fmt(toCr(num(p.operating_cash_flow),p),0)+"</td></tr>").join("")+"</table></div><p class='small'>All amounts in ₹ crore. <b>*</b> = a missing quarterly figure was filled from the year-end statement (the agent marks this instead of leaving a guess).</p>";
   }else{
     html+="<div class='warn'>No statements stored for this stock yet. Import a Screener export or statements CSV in Block 6, or fetch data — the Data Service will then solve these numbers. Nothing is invented.</div>";
   }
@@ -373,7 +748,8 @@ function renderVars(model){
   let html="<div class='okbox'>ORBIT's verdict: <b>"+esc(model.verdict||"neutral")+"</b> · combined score <b>"+fmt(model.combined_score,3)+"</b> · measured over "+fmt(model.sessions,0)+" sessions. New variables it derived with maths: "+(model.new_variables_created||[]).map(v=>"<span class='pill'>"+esc(v)+"</span>").join(" ")+"</div>";
   html+=(model.variables||[]).slice(0,25).map(v=>{
     const share=Number(v.weight_share_pct)||0;
-    return "<div class='var'><span class='nm'>"+esc(v.name)+"</span>"+(v.new_variable?"<span class='pill'>NEW VARIABLE</span>":"")+"<span class='pill'>"+esc(v.category||"")+"</span>"+
+    const vbtn="<button type='button' class='tterm' data-term='"+esc(v.name)+"' data-val='"+(v.value!=null&&isFinite(Number(v.value))?esc(Number(v.value)):"")+"' data-label='"+esc(v.name)+"' data-meaning='"+esc(v.meaning||"")+"' data-formula='"+esc(v.formula||"")+"'>"+esc(v.name)+"</button>";
+    return "<div class='var'><span class='nm'>"+vbtn+"</span>"+(v.new_variable?"<span class='pill'>NEW VARIABLE</span>":"")+"<span class='pill'>"+esc(v.category||"")+"</span>"+
     "<div class='mn'>"+esc(v.meaning||"")+"</div><div class='fm'>"+esc(v.formula||"")+"</div>"+
     "<div class='small'>Today: <b style='color:#fff'>"+fmt(v.value)+"</b> · Weight: <b>"+(v.weight==null?"no proven link yet":fmt(v.weight,3))+"</b> ("+esc(v.direction||"")+") · Influence: "+fmt(share,1)+"%</div>"+
     "<div class='wbar'><i style='width:"+Math.min(100,share)+"%'></i></div></div>";
@@ -382,21 +758,85 @@ function renderVars(model){
   body.innerHTML=html;
 }
 
+/* B · TradingView-style indicators: toggles for MA 50, EMA 20, RSI 14 and Volume + OHLC strip.
+   Everything is computed from the stored closes/volumes only. */
+let indState={ma50:true,ema20:true,rsi:false,volume:false};
+function smaAt(closes,n){const out=new Array(closes.length).fill(null);let s=0;for(let j=0;j<closes.length;j++){s+=closes[j];if(j>=n)s-=closes[j-n];if(j>=n-1)out[j]=s/n}return out}
+function emaAt(closes,n){const out=new Array(closes.length).fill(null);if(closes.length<n)return out;const k=2/(n+1);let e=closes.slice(0,n).reduce((a,b)=>a+b,0)/n;out[n-1]=e;for(let j=n;j<closes.length;j++){e=closes[j]*k+e*(1-k);out[j]=e}return out}
+function rsiAt(closes,n){const out=new Array(closes.length).fill(null);if(closes.length<=n)return out;let g=0,l=0;for(let j=1;j<=n;j++){const d=closes[j]-closes[j-1];if(d>=0)g+=d;else l-=d}g/=n;l/=n;out[n]=l===0?100:100-100/(1+g/l);for(let j=n+1;j<closes.length;j++){const d=closes[j]-closes[j-1];g=(g*(n-1)+(d>0?d:0))/n;l=(l*(n-1)+(d<0?-d:0))/n;out[j]=l===0?100:100-100/(1+g/l)}return out}
 function drawChart(){
-  const host=$("#chartBody");
+  const host=$("#chartBody");if(!host)return;
   let pts=priceSeries.slice();
   if(chartRange>0)pts=pts.slice(-chartRange);
-  if(pts.length<2){host.innerHTML="<div class='warn'>No price series stored yet. Use “Fetch from Data Service” above.</div>";$("#barsBody").innerHTML="";return}
-  const W=720,H=260,P=14;
-  const vals=pts.map(p=>p.v), mn=Math.min(...vals), mx=Math.max(...vals), span=(mx-mn)||1;
-  const X=i=>P+i*(W-2*P)/(pts.length-1), Y=v=>H-P-((v-mn)/span)*(H-2*P);
-  const line=pts.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(p.v).toFixed(1)).join(" ");
+  if(pts.length<2){host.innerHTML="<div class='warn'>No price series stored yet. Use “💾 Store in Neon” or “▶ Preview live” first.</div>";const bb=$("#barsBody");if(bb)bb.innerHTML="";return}
+  const allC=priceSeries.map(p=>p.v), start=priceSeries.length-pts.length;
+  const closes=pts.map(p=>p.v);
+  const W=720,P=14,priceH=230,gap=14;
+  const volH=indState.volume?48:0, rsiH=indState.rsi?58:0;
+  const totalH=priceH+(volH?volH+gap:0)+(rsiH?rsiH+gap:0);
+  const vals=closes,mn=Math.min(...vals),mx=Math.max(...vals),span=(mx-mn)||1;
+  const X=i=>P+i*(W-2*P)/(pts.length-1), Y=v=>priceH-P-((v-mn)/span)*(priceH-2*P);
+  const pathOf=(series)=>{let d="",pen=false;for(let i=0;i<pts.length;i++){const v=series[start+i];if(v==null||isNaN(v)){pen=false;continue}d+=(pen?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)+" ";pen=true}return d.trim()};
   const first=vals[0],last=vals[vals.length-1],chg=(last/first-1)*100;
-  const stroke=chg<0?"#ff4d5e":"#7c5cff";
-  host.innerHTML="<div class='row' style='margin-bottom:4px'><div><b style='font-size:18px'>₹"+fmt(last)+"</b> <span class='"+cls(chg)+"'>"+fmt(chg)+"%</span> <span class='small'>"+esc(pts[pts.length-1].d)+" · "+pts.length+" sessions shown</span></div></div>"+
-  "<svg class='chart' viewBox='0 0 "+W+" "+H+"'><polyline points='"+pts.map((p,i)=>X(i).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ")+"' fill='none' stroke='"+stroke+"' stroke-width='2.5'/><line x1='"+P+"' y1='"+Y(last)+"' x2='"+(W-P)+"' y2='"+Y(last)+"' stroke='#39477a' stroke-dasharray='4 4'/><text x='"+(W-P)+"' y='"+(Y(last)-6)+"' fill='#9aa7c7' font-size='12' text-anchor='end'>₹"+fmt(last)+"</text><text x='"+P+"' y='"+(H-2)+"' fill='#67769f' font-size='11'>"+esc(pts[0].d)+"</text><text x='"+(W-P)+"' y='"+(H-2)+"' fill='#67769f' font-size='11' text-anchor='end'>"+esc(pts[pts.length-1].d)+"</text></svg>"+
-  "<p class='small'>Low ₹"+fmt(mn)+" · High ₹"+fmt(mx)+" · Source-labelled series from the Data Service — see Block 6 for trust flags.</p>";
+  const stroke=chg<0?"#ff6b3d":"#8b6cff";
+  let svg="<svg class='chart' viewBox='0 0 "+W+" "+totalH+"'>";
+  svg+="<polyline points='"+pts.map((p,i)=>X(i).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ")+"' fill='none' stroke='"+stroke+"' stroke-width='2.4'/>";
+  let maD="",emaD="";
+  if(indState.ma50){maD=pathOf(smaAt(allC,50));if(maD)svg+="<path d='"+maD+"' fill='none' stroke='#f0a52e' stroke-width='1.6' opacity='.95'/>"}
+  if(indState.ema20){emaD=pathOf(emaAt(allC,20));if(emaD)svg+="<path d='"+emaD+"' fill='none' stroke='#5b7cff' stroke-width='1.6' opacity='.95'/>"}
+  svg+="<line x1='"+P+"' y1='"+Y(last).toFixed(1)+"' x2='"+(W-P)+"' y2='"+Y(last).toFixed(1)+"' stroke='#39477a' stroke-dasharray='4 4'/>";
+  svg+="<text x='"+(W-P)+"' y='"+(Y(last)-6).toFixed(1)+"' fill='#9aa7c7' font-size='12' text-anchor='end'>₹"+fmt(last)+"</text>";
+  svg+="<text x='"+P+"' y='"+(priceH-2)+"' fill='#67769f' font-size='11'>"+esc(pts[0].d)+"</text><text x='"+(W-P)+"' y='"+(priceH-2)+"' fill='#67769f' font-size='11' text-anchor='end'>"+esc(pts[pts.length-1].d)+"</text>";
+  let cy=priceH;
+  if(indState.volume){
+    cy+=gap;
+    const vm={};blockRows.forEach(r=>{if(r.session_date)vm[r.session_date]=num(r.volume)});
+    const vols=pts.map(p=>vm[p.d]!=null?vm[p.d]:null);
+    const vmax=Math.max.apply(null,vols.filter(v=>v!=null).concat([1]));
+    const bw=Math.max(1,(W-2*P)/pts.length*0.62);
+    pts.forEach((p,i)=>{const v=vols[i];if(v==null)return;const h=Math.max(1,v/vmax*volH);const up=i===0?true:p.v>=(pts[i-1]?pts[i-1].v:p.v);
+      svg+="<rect x='"+(X(i)-bw/2).toFixed(1)+"' y='"+(cy+volH-h).toFixed(1)+"' width='"+bw.toFixed(1)+"' height='"+h.toFixed(1)+"' rx='1' fill='"+(up?"#16c784":"#ff6b3d")+"' opacity='.55'/>"});
+    svg+="<text x='"+(P+2)+"' y='"+(cy-4)+"' fill='#67769f' font-size='10'>Volume</text>";
+    cy+=volH;
+  }
+  let rsiLast=null;
+  if(indState.rsi){
+    cy+=gap;
+    const slice=rsiAt(allC,14).slice(start);
+    svg+="<rect x='"+P+"' y='"+cy+"' width='"+(W-2*P)+"' height='"+rsiH+"' fill='#0d0f13' stroke='#1c1f26' rx='6'/>";
+    if(slice.some(v=>v!=null)){
+      const RY=v=>cy+(1-v/100)*rsiH;
+      svg+="<line x1='"+P+"' y1='"+RY(70).toFixed(1)+"' x2='"+(W-P)+"' y2='"+RY(70).toFixed(1)+"' stroke='#2a2e37' stroke-dasharray='3 3'/><line x1='"+P+"' y1='"+RY(30).toFixed(1)+"' x2='"+(W-P)+"' y2='"+RY(30).toFixed(1)+"' stroke='#2a2e37' stroke-dasharray='3 3'/>";
+      let d2="",pen=false;slice.forEach((v,i)=>{if(v==null){pen=false;return}d2+=(pen?"L":"M")+X(i).toFixed(1)+" "+RY(v).toFixed(1)+" ";pen=true});
+      svg+="<path d='"+d2.trim()+"' fill='none' stroke='#c9b8ff' stroke-width='1.6'/>";
+      const got=slice.filter(v=>v!=null);rsiLast=got.length?got[got.length-1]:null;
+      svg+="<text x='"+(W-P-6)+"' y='"+(cy+13)+"' fill='#c9b8ff' font-size='10' text-anchor='end'>RSI 14: "+(rsiLast==null?"—":fmt(rsiLast,1))+"</text>";
+    }else{
+      svg+="<text x='"+(P+8)+"' y='"+(cy+18)+"' fill='#67769f' font-size='11'>RSI 14 needs at least 15 stored sessions</text>";
+    }
+    cy+=rsiH;
+  }
+  svg+="</svg>";
+  /* OHLC strip for the last stored session (term buttons open the explain popup) */
+  const lr=blockRows[blockRows.length-1]||{};
+  const o=num(lr.open),h=num(lr.high),l=num(lr.low),c=num(lr.close)!=null?num(lr.close):num(lr.adj_close),v=num(lr.volume);
+  let ohlc="";
+  if(lr.session_date||o!=null||c!=null){
+    ohlc="<div class='ohlc'><span>"+termBtn("O","open",o)+"<b>"+(o==null?"—":fmt(o,2))+"</b></span><span>"+termBtn("H","today_high",h)+"<b>"+(h==null?"—":fmt(h,2))+"</b></span><span>"+termBtn("L","today_low",l)+"<b>"+(l==null?"—":fmt(l,2))+"</b></span><span>"+termBtn("C","close",c)+"<b>"+(c==null?"—":fmt(c,2))+"</b></span><span>"+termBtn("Volume","volume",v)+"<b>"+(v==null?"—":fmt(v,0))+"</b></span><span class='"+cls(chg)+"'>"+(chg>=0?"+":"")+fmt(chg,2)+"% in range</span></div>";
+  }
+  let legend="<div class='chart-legend'><span><i style='background:"+stroke+"'></i>Price</span>"+
+    (indState.ma50?"<span><i style='background:#f0a52e'></i>MA 50"+(maD?"":" (needs 50 stored sessions)")+"</span>":"")+
+    (indState.ema20?"<span><i style='background:#5b7cff'></i>EMA 20"+(emaD?"":" (needs 20 stored sessions)")+"</span>":"")+
+    (indState.rsi?"<span><i style='background:#c9b8ff'></i>RSI 14"+(rsiLast==null?" (needs 15 sessions)":"")+"</span>":"")+
+    (indState.volume?"<span><i style='background:#16c784'></i>Volume — green day up / red day down</span>":"")+"</div>";
+  host.innerHTML="<div class='row' style='margin-bottom:2px'><div><b style='font-size:18px'>₹"+fmt(last)+"</b> <span class='"+cls(chg)+"'>"+fmt(chg)+"%</span> <span class='small'>"+esc(pts[pts.length-1].d)+" · "+pts.length+" sessions shown</span></div></div>"+ohlc+svg+legend+
+  "<p class='small'>Low ₹"+fmt(mn)+" · High ₹"+fmt(mx)+" · Source-labelled series from the Data Service — tap any indicator chip to switch it on/off. Not a buy/sell signal.</p>";
 }
+document.querySelectorAll("#indChips button").forEach(b=>b.addEventListener("click",()=>{
+  indState[b.dataset.ind]=!indState[b.dataset.ind];
+  b.classList.toggle("on",!!indState[b.dataset.ind]);
+  drawChart();
+}));
 document.querySelectorAll("#rangeBtns button").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll("#rangeBtns button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
   chartRange=Number(b.dataset.r);drawChart();
@@ -433,7 +873,7 @@ function renderTech(analysis){
   const m=(analysis&&analysis.metrics)||{};
   const items=[["1M return",m.return_1m_pct,"%"],["3M return",m.return_3m_pct,"%"],["6M return",m.return_6m_pct,"%"],["1Y return",m.return_1y_pct,"%"],["RSI-14",m.rsi_14,""],["Volatility 20d (ann.)",m.volatility_20d_annual_pct,"%"],["vs SMA-50",m.price_vs_sma_50_pct,"%"],["vs SMA-200",m.price_vs_sma_200_pct,"%"],["vs NIFTY 3M (pp)",m.relative_3m_vs_nifty50_pp,"pp"]];
   host.innerHTML="<b style='font-size:14px'>Price signals (from stored history)</b><div class='kgrid' style='margin-top:8px'>"+
-   items.map(x=>kpi(x[0],x[1]==null?"—":fmt(x[1])+x[2],"")).join("")+"</div>"+
+   items.map(x=>kpi(x[0],x[1]==null?"—":fmt(x[1])+x[2],"",false,null,x[1])).join("")+"</div>"+
    "<p class='small' style='margin-top:6px'>RSI above 70 = stretched/overheated territory, below 30 = washed out — context only, not a buy/sell signal.</p>";
 }
 
@@ -621,7 +1061,7 @@ async function fetchFromService(btn){
   const box=$("#stFetchBox");
   btn.disabled=true;btn.innerHTML="<span class='spin'></span>Data Service is fetching &amp; verifying…";
   try{
-    await api("/api/acquire",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({symbols:[currentSym],exchange:"nse",lookback_days:1825,datasets:["market_daily","financials","instruments"]})});
+    await api("/api/ensure-stock/"+encodeURIComponent(currentSym)+"?persist=true&force=true",{method:"POST"});
     box.innerHTML="<div class='okbox'>Data Service finished. Rebuilding this page…</div>";
     autoFetchTried=true;renderStock(currentSym,true);
   }catch(e){
@@ -637,15 +1077,45 @@ async function renderStock(sym,skipAuto){
   currentSym=sym;autoFetchTried=skipAuto?true:autoFetchTried;
   if(!same){autoFetchTried=false;storedNews=[];chartRange=0;document.querySelectorAll("#rangeBtns button").forEach((x,i)=>x.classList.toggle("on",i===4))}
   $("#stSym").textContent=sym;
-  $("#stCrumb").textContent="ORBIT / "+sym;
+  const _crumb=$("#stockCrumb");if(_crumb)_crumb.textContent="ORBIT / "+sym;
   $("#stCompany").textContent="";
+  $("#stLtp").textContent="—";$("#stChg").innerHTML="<span class='small'>Loading…</span>";$("#stStamp").textContent="";
   $("#exportLink").href="/api/export/"+encodeURIComponent(sym)+".csv";
   $("#stSub").innerHTML="<span class='spin'></span>Asking the ORBIT Data Service for "+esc(sym)+"…";
   $("#fundBody").innerHTML="<p class='small'><span class='spin'></span>Loading fundamentals…</p>";
+  ["#keyStats","#scoreBody","#watchBody","#techBody","#aiInsights","#perfBody","#fundGrid","#finPerfBody","#growthBody","#gapBody","#screenerBody","#holdingBody","#similarBody","#pivBody","#maBody","#dlvBody","#eventsWrap"].forEach(id=>{const e=$(id);if(e)e.innerHTML=""});
+  const _wb=$("#watchBody");if(_wb)_wb.innerHTML="<p class='small'><span class='spin'></span>Loading your watchlist…</p>";
+  blockRows=[];
   $("#varsBody").innerHTML="<p class='small'><span class='spin'></span>Loading AI variables…</p>";
   $("#chartBody").innerHTML="<p class='small'><span class='spin'></span>Loading chart…</p>";
   $("#stFetchBox").innerHTML="";$("#topicResult").innerHTML="";$("#trustBody").innerHTML="";$("#kronosResult").innerHTML="";
   loadCatalog();loadNewsList();loadNotes();loadAlerts();loadPortfolio();loadHeatAndOps();
+  /* OG universal fetch — LEAN MODE: opening a stock never saves to Neon.
+     We show stored data if present; the Data Server preview (persist=false)
+     is used only by the Store button. Tap 💾 Store in Neon to save. */
+  if(!skipAuto&&!autoFetchTried){
+    autoFetchTried=true;
+    try{
+      const chk=await api("/api/data?dataset=market_daily&symbol="+encodeURIComponent(sym)+"&limit=1").catch(()=>null);
+      const have=chk&&(chk.records||chk).length;
+      if(!have){
+        $("#stFetchBox").innerHTML="<div class='okbox'><b>"+esc(sym)+" is not stored in Neon yet</b> (by design — Neon stays lean). ORBIT can fetch it live from TejHQ / Yahoo / GitHub libraries, analyse it, and show it here <b>without saving</b> — or tap <b>💾 Store in Neon</b> in Block 1 to save for fast reuse.<br><button class='btn' id='livePreviewBtn' style='margin-top:10px'>▶ Preview live (do NOT save to Neon)</button></div>";
+        const lp=document.querySelector("#livePreviewBtn");
+        if(lp)lp.addEventListener("click",async()=>{
+          lp.disabled=true;lp.innerHTML="<span class='spin'></span>Fetching live, analysing… (nothing saved)";
+          try{
+            const r=await api("/api/ensure-stock/"+encodeURIComponent(sym)+"?persist=false",{method:"POST"});
+            const finLive=r.structured_financials||[];
+            if(finLive.length){const FF=finLive.map(p=>({payload:p}));renderFundamentals(null,FF,null);renderAiInsights(null,FF);renderKeyStats(null,FF);renderFundGrid(null,FF);renderFinPerf(FF);renderGrowth(null,FF);renderDataGaps(FF);$("#stFetchBox").innerHTML="<div class='okbox'>Live preview shown from online/GitHub sources. <b>Nothing saved to Neon.</b> Tap 💾 Store in Neon (Block 1 corner) to save it.</div>"}
+            else $("#stFetchBox").innerHTML="<div class='warn'>Live fetch returned no statement periods for "+esc(sym)+" from TejHQ/Yahoo/GitHub. Try again, or import your own Screener export in Block 6. Nothing was saved.</div>";
+          }catch(e){$("#stFetchBox").innerHTML="<div class='err'>Live preview failed: "+esc(e.message)+" — nothing saved, nothing invented.</div>"}
+        });
+      }
+    }catch(e){
+      $("#stFetchBox").innerHTML="<div class='err'><b>Check failed:</b> "+esc(e.message)+"</div>";
+    }
+    if(currentSym!==sym)return;
+  }
 
   const [an,fin,model,health,prices]=await Promise.allSettled([
     api("/api/analysis/"+encodeURIComponent(sym)),
@@ -674,8 +1144,29 @@ async function renderStock(sym,skipAuto){
   const pmap={};
   best.forEach(r=>{const p=r.payload||{};const d=p.session_date||r.observation_date;const v=num(p.adj_close)!=null?num(p.adj_close):num(p.close);if(d&&v)pmap[d]=v});
   priceSeries=Object.keys(pmap).sort().map(d=>({d:d,v:pmap[d]}));
+  blockRows=best.map(r=>Object.assign({},r.payload||r,{_source:r.source||(r.payload||{}).source||""}))
+    .filter(p=>p&&(p.session_date||p.close!=null))
+    .sort((a,b)=>String(a.session_date||"").localeCompare(String(b.session_date||"")));
 
+  renderHeaderBlock();
+  renderKeyStats(A,Array.isArray(F)?F:[]);
+  renderWatchBlock();
+  renderAiInsights(A,Array.isArray(F)?F:[]);
+  renderPerfBlock();
+  renderFundGrid(A,Array.isArray(F)?F:[]);
+  renderFinPerf(Array.isArray(F)?F:[]);
+  renderGrowth(A,Array.isArray(F)?F:[]);
+  renderDataGaps(Array.isArray(F)?F:[]);
+  renderScreenerData(Array.isArray(F)?F:[]);
+  renderHolding(A);
+  renderSimilar();
+  renderPivots();
+  renderMovingAverages();
+  renderDelivery();
+  renderEvents(A);
+  renderRecent(sym);
   renderFundamentals(A,Array.isArray(F)?F:[],Hb);loadPeers();
+  renderScorecard(M,Array.isArray(F)?F:[]);
   renderVars(M);
   renderTech(A);
   drawChart();
@@ -704,6 +1195,847 @@ async function renderStock(sym,skipAuto){
   if(fb)fb.addEventListener("click",()=>fetchFromService(fb));
   window.scrollTo({top:0});
 }
+
+/* 💾 Store in Neon (Block 1 corner): fetch live + GitHub libraries, analyse, SAVE — the ONLY auto-save path */
+$("#storeNeonBtn").addEventListener("click",async()=>{
+  const msg=$("#storeNeonMsg"), btn=$("#storeNeonBtn");
+  if(!currentSym)return;
+  btn.disabled=true;btn.innerHTML="<span class='spin'></span>Storing…";
+  msg.innerHTML="<div class='okbox'><span class='spin'></span>Data Server fetching "+esc(currentSym)+" from TejHQ / Yahoo / GitHub libraries, analysing, then saving to Neon… 1–3 min.</div>";
+  try{
+    const r=await api("/api/ensure-stock/"+encodeURIComponent(currentSym)+"?persist=true&force=true",{method:"POST"});
+    msg.innerHTML="<div class='okbox'>✅ Saved to Neon: "+fmt(r.financial_periods_hint,0)+" statement period(s) now stored for "+esc(currentSym)+". Next open will be fast/offline. Re-store overwrites (no duplicate pile-up).</div>";
+    renderStock(currentSym,true);loadStorageInfo();
+  }catch(e){msg.innerHTML="<div class='err'>Store failed: "+esc(e.message)+" — nothing saved, nothing invented.</div>"}
+  btn.disabled=false;btn.textContent="💾 Store in Neon";
+});
+/* Neon clear buttons (Block 6) with typed confirmation */
+async function loadStorageInfo(){
+  try{const s=await api("/api/storage");const el=$("#storageInfo");if(el)el.textContent="Currently stored in Neon: "+fmt(s.total_records,0)+" records. "+(s.compression_note||"")}
+  catch(e){}
+}
+$("#clearStockBtn").addEventListener("click",async()=>{
+  const msg=$("#clearMsg");
+  if(!confirm("Clear ALL stored Neon data for "+currentSym+"? This cannot be undone."))return;
+  const typed=prompt("Type DELETE to confirm clearing "+currentSym+" from Neon:");
+  if(typed!=="DELETE"){msg.innerHTML="<div class='warn'>Cancelled — type DELETE to confirm. Nothing was deleted.</div>";return}
+  try{
+    const r=await api("/api/data/"+encodeURIComponent(currentSym),{method:"DELETE"});
+    msg.innerHTML="<div class='okbox'>Cleared "+esc(currentSym)+" from Neon ("+fmt(r.records_deleted,0)+" rows). Page will reload empty — use live preview or Store again when needed.</div>";
+    setTimeout(()=>location.reload(),1200);
+  }catch(e){msg.innerHTML="<div class='err'>Clear failed: "+esc(e.message)+"</div>"}
+});
+$("#clearAllBtn").addEventListener("click",async()=>{
+  const msg=$("#clearMsg");
+  if(!confirm("⚠ Clear ALL data from Neon for EVERY stock? This cannot be undone."))return;
+  const typed=prompt("Type DELETE_ALL to confirm clearing EVERYTHING from Neon:");
+  if(typed!=="DELETE_ALL"){msg.innerHTML="<div class='warn'>Cancelled — nothing was deleted.</div>";return}
+  try{
+    const r=await api("/api/data?confirm=DELETE_ALL",{method:"DELETE"});
+    msg.innerHTML="<div class='okbox'>All Neon data cleared ("+fmt(r.deleted_rows,0)+" rows). Neon is now empty/lean.</div>";
+    loadStorageInfo();setTimeout(()=>location.reload(),1200);
+  }catch(e){msg.innerHTML="<div class='err'>Clear-all failed: "+esc(e.message)+"</div>"}
+});
+/* Click a block title/kicker → open its 2nd-sub page inside ORBIT */
+document.querySelectorAll(".block .kicker").forEach(k=>{
+  const sec=k.closest(".block");if(!sec)return;
+  const title=sec.querySelector("h3");
+  k.style.cursor="pointer";k.title="Open full page for this block (2nd-sub)";
+  k.addEventListener("click",()=>{
+    const id=sec.id,key={blkFund:"fund",blkVars:"vars",blkCharts:"charts",blkNews:"news",blkModels:"models",blkRoom:"room"}[id];
+    if(key&&currentSym)openBlock(currentSym,key);
+  });
+  if(title){title.style.cursor="pointer";title.title="Open full page for this block (2nd-sub)";title.addEventListener("click",()=>{const id=sec.id,key={blkFund:"fund",blkVars:"vars",blkCharts:"charts",blkNews:"news",blkModels:"models",blkRoom:"room"}[id];if(key&&currentSym)openBlock(currentSym,key)})}
+});
+/* ================= REFERENCE-STYLE STOCK PAGE (black cards) ================= */
+let blockRows=[];           // best-source stored price rows, sorted by date
+let finPerfMode="q";        // "q" quarterly | "y" yearly
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function toast(msg){
+  const t=$("#toast");if(!t)return;
+  t.textContent=msg;t.classList.remove("hidden");
+  clearTimeout(window._toastT);window._toastT=setTimeout(()=>t.classList.add("hidden"),2800);
+}
+function lastCloseOf(){if(!blockRows.length)return null;const l=blockRows[blockRows.length-1];return num(l.adj_close)!=null?num(l.adj_close):num(l.close)}
+function rowClose(r){return r?(num(r.close)!=null?num(r.close):num(r.adj_close)):null}
+function inrCr(v,p){if(v==null)return null;return (p&&p.amount_unit==="INR")?v/1e7:v}
+function crText(v){if(v==null||isNaN(v))return "—";const a=Math.abs(v);if(a>=1e5)return "₹"+fmt(Math.round(v),0)+"Cr";if(a>=100)return "₹"+fmt(v,0)+"Cr";return "₹"+fmt(v,2)+"Cr"}
+const AMT_KEYS=["revenue","operating_profit","net_profit","total_debt","operating_cash_flow","equity","total_assets","current_liabilities","capital_employed"];
+/* Every statement row is normalised to ₹ crore here, whichever source it came from
+   (Yahoo/GitHub rows are raw rupees with amount_unit:"INR"; Screener exports are already crore). */
+function finItems(F){
+  return (F||[]).map(r=>r.payload||r).filter(p=>p&&p.period_end).map(p=>{
+    if(p.amount_unit==="INR"){
+      const c=Object.assign({},p);
+      AMT_KEYS.forEach(k=>{if(num(c[k])!=null)c[k]=num(c[k])/1e7});
+      delete c.amount_unit;c._was_raw_inr=true;return c;
+    }
+    return p;
+  }).sort((a,b)=>String(a.period_end).localeCompare(String(b.period_end)));
+}
+function ttmOf(items,key){
+  const q=items.filter(p=>p.period_type==="quarterly"&&num(p[key])!=null);
+  if(q.length>=4){const last4=q.slice(-4);return last4.reduce((s,p)=>s+num(p[key]),0)}
+  const y=items.filter(p=>p.period_type==="yearly"&&num(p[key])!=null);
+  if(y.length)return num(y[y.length-1][key]);
+  return null;
+}
+function pctChg(now,was){return (now==null||was==null||was===0)?null:(now/was-1)*100}
+function signed(v,d){if(v==null)return "—";return (v>=0?"+":"")+fmt(v,d==null?2:d)}
+
+/* ---- header: price + 1 day change ---- */
+function renderHeaderBlock(){
+  const ltp=$("#stLtp"),chg=$("#stChg"),stamp=$("#stStamp"),badge=$("#stBadge");
+  if(!ltp)return;
+  if(!blockRows.length){ltp.textContent="—";chg.innerHTML="<span class='small'>No price stored yet</span>";if(badge)badge.textContent="no price";if(stamp)stamp.textContent="";return}
+  const last=blockRows[blockRows.length-1],prev=blockRows[blockRows.length-2];
+  const lc=lastCloseOf(),pc=rowClose(prev);
+  ltp.textContent="₹"+fmt(lc,2);
+  if(pc!=null&&lc!=null){const d=lc-pc,p=d/pc*100;chg.innerHTML="<span class='"+(d<0?"neg":"pos")+"'>"+(d>=0?"+":"")+fmt(d,2)+" ("+(p>=0?"+":"")+fmt(p,2)+"%)</span><span class='day'>1D</span>"}
+  else chg.innerHTML="<span class='small'>Previous close not stored</span>";
+  if(badge)badge.textContent="Stored close";
+  if(stamp)stamp.textContent=(last.session_date||"")+(last._source?" · "+last._source:"");
+  const ex=$("#stExch");if(ex)ex.textContent="NSE";
+}
+
+/* ---- AI Insights (plain-English summary built only from stored numbers) ---- */
+function renderAiInsights(A,F){
+  const host=$("#aiInsights");if(!host)return;
+  const items=finItems(F);
+  let finText="No statements stored yet. Tap “💾 Store in Neon” (or Preview live) to fetch statements — ORBIT writes this summary from real numbers only.";
+  const q=items.filter(p=>p.period_type==="quarterly");
+  const base=q.length>=5?q:items;
+  if(base.length>=2){
+    const last=base[base.length-1];
+    let yrAgo=null;
+    if(last.period_type==="quarterly"&&q.length>=5)yrAgo=q[q.length-5];
+    else if(last.period_type==="yearly"&&items.filter(p=>p.period_type==="yearly").length>=2){const ys=items.filter(p=>p.period_type==="yearly");yrAgo=ys[ys.length-2]}
+    else yrAgo=base[base.length-2];
+    const rev=pctChg(num(last.revenue),yrAgo?num(yrAgo.revenue):null);
+    const pat=pctChg(num(last.net_profit),yrAgo?num(yrAgo.net_profit):null);
+    const om1=(num(last.revenue)&&num(last.operating_profit)!=null)?num(last.operating_profit)/num(last.revenue)*100:null;
+    const om0=(yrAgo&&num(yrAgo.revenue)&&num(yrAgo.operating_profit)!=null)?num(yrAgo.operating_profit)/num(yrAgo.revenue)*100:null;
+    const parts=[];
+    if(rev!=null)parts.push("Revenue "+(rev>=0?"up ":"down ")+fmt(Math.abs(rev),1)+"%");
+    if(pat!=null)parts.push("net profit "+(pat>=0?"up ":"down ")+fmt(Math.abs(pat),1)+"%");
+    if(parts.length){
+      finText=parts.join(" and ")+" vs "+(last.period_type==="quarterly"?"the same quarter last year":"the previous year");
+      if(om1!=null&&om0!=null)finText+=", with operating margin moving from "+fmt(om0,1)+"% to "+fmt(om1,1)+"%";
+      finText+=". Period ended "+last.period_end+".";
+      if(num(last.net_profit)!=null&&num(last.net_profit)<0)finText+=" Net profit is a loss in this period.";
+    }
+  }
+  let newsText="No newsletter stored for "+esc(currentSym)+" yet. Paste one in Block 4 — ORBIT only summarises text you or a live headline actually provide.";
+  if(storedNews&&storedNews.length){
+    const p=storedNews[0].payload||storedNews[0];
+    newsText="Latest stored note: “"+esc(String(p.title||"Newsletter").slice(0,90))+"” · sentiment: "+esc(p.sentiment||"—")+" · topic: "+esc(p.topic||"—")+".";
+  }
+  host.innerHTML="<div class='ai-card'>"+
+    "<div class='ai-head'><span class='spark'>✦</span> AI Insights</div>"+
+    "<div class='ai-row' data-blk='fund'><div class='rt'><span class='ico'>↗</span> Financial</div><div class='tx'>"+finText+"</div><div class='more'>Open full fundamentals ›</div></div>"+
+    "<div class='ai-row' data-blk='news'><div class='rt'><span class='ico'>↗</span> News</div><div class='tx'>"+newsText+"</div><div class='more'>Open news &amp; newsletters ›</div></div>"+
+    "</div>";
+  host.querySelectorAll(".ai-row").forEach(r=>r.addEventListener("click",()=>openBlock(currentSym,r.dataset.blk)));
+}
+
+/* ---- Performance: day & 52-week range + open/prev close/volume ---- */
+function renderPerfBlock(){
+  const host=$("#perfBody");if(!host)return;
+  const sec="<div class='sec'>Performance <span class='info' title='Built from the stored daily price rows'>i</span></div>";
+  if(!blockRows.length){host.innerHTML=sec+"<p class='small'>No stored sessions yet — store or preview this stock to see day and 52-week ranges.</p>";return}
+  const last=blockRows[blockRows.length-1],prev=blockRows[blockRows.length-2];
+  const lc=lastCloseOf();
+  const hi=num(last.high),lo=num(last.low),open=num(last.open),vol=num(last.volume),pc=rowClose(prev);
+  const yr=blockRows.slice(-252);
+  const lows=yr.map(r=>num(r.low)).filter(v=>v!=null),highs=yr.map(r=>num(r.high)).filter(v=>v!=null);
+  const lo52=lows.length?Math.min.apply(null,lows):null,hi52=highs.length?Math.max.apply(null,highs):null;
+  function track(a,b,cur){if(a==null||b==null||b<=a||cur==null)return "";const pos=Math.max(0,Math.min(100,(cur-a)/(b-a)*100));return "<div class='perf-track'><i style='left:"+pos.toFixed(1)+"%'></i></div>"}
+  let h=sec;
+  h+="<div class='perf-row'><span>"+termBtn("Today's Low","today_low",lo)+"</span><span>"+termBtn("Today's High","today_high",hi)+"</span></div><div class='perf-vals'><span>"+(lo==null?"—":fmt(lo,2))+"</span><span>"+(hi==null?"—":fmt(hi,2))+"</span></div>"+track(lo,hi,lc);
+  h+="<div class='perf-row'><span>"+termBtn("52 Week Low","week52_low",lo52)+"</span><span>"+termBtn("52 Week High","week52_high",hi52)+"</span></div><div class='perf-vals'><span>"+(lo52==null?"—":fmt(lo52,2))+"</span><span>"+(hi52==null?"—":fmt(hi52,2))+"</span></div>"+track(lo52,hi52,lc);
+  h+="<div class='subgrid'><div class='s'><div class='k'>"+termBtn("Open","open",open)+"</div><div class='v'>"+(open==null?"—":fmt(open,2))+"</div></div>"+
+     "<div class='s'><div class='k'>"+termBtn("Prev. Close","prev_close",pc)+"</div><div class='v'>"+(pc==null?"—":fmt(pc,2))+"</div></div>"+
+     "<div class='s'><div class='k'>"+termBtn("Volume","volume",vol)+"</div><div class='v'>"+(vol==null?"—":fmt(vol,0))+"</div></div></div>";
+  h+="<p class='sec-note' style='margin-top:8px'>From stored daily rows only. Circuit limits and live VWAP are not stored, so they are not shown.</p>";
+  host.innerHTML=h;
+}
+
+/* ---- Fundamentals grid: Mkt Cap, P/E, P/B, ROE, EPS, Div Yield, Book Value, Face Value, D/E ---- */
+function renderFundGrid(A,F){
+  const host=$("#fundGrid");if(!host)return;
+  const items=finItems(F);
+  const latest=items[items.length-1]||null;
+  const lc=lastCloseOf();
+  let shares=null;for(let i=items.length-1;i>=0;i--){if(num(items[i].shares_outstanding)){shares=num(items[i].shares_outstanding);break}}
+  /* finItems() is in ₹ crore; ratios below work in rupees so price × shares matches. */
+  const patTTM=ttmOf(items,"net_profit");
+  const pat=(patTTM!=null)?patTTM*1e7:null;
+  const equity=latest&&num(latest.equity)!=null?num(latest.equity)*1e7:null;
+  const debt=latest&&num(latest.total_debt)!=null?num(latest.total_debt)*1e7:null;
+  const mcap=(lc!=null&&shares)?lc*shares:null;
+  const eps=(pat!=null&&shares)?pat/shares:null;
+  const pe=(mcap!=null&&pat&&pat>0)?mcap/pat:null;
+  const bvps=(equity!=null&&shares)?equity/shares:null;
+  const pb=(mcap!=null&&equity&&equity>0)?mcap/equity:null;
+  const roe=(pat!=null&&equity&&equity>0)?pat/equity*100:null;
+  const de=(debt!=null&&equity&&equity>0)?debt/equity:null;
+  let divSum=0,divSeen=false;
+  const cutoff=new Date(Date.now()-365*864e5).toISOString().slice(0,10);
+  blockRows.forEach(r=>{if((r.session_date||"")>=cutoff&&num(r.dividend)){divSum+=num(r.dividend);divSeen=true}});
+  const divYield=(divSeen&&lc)?divSum/lc*100:null;
+  const inst=(A&&A.company)||{};
+  const fv=num(inst.face_value);
+  const ft=(label,val,tip,key,raw)=>val==null||val==="—"?"<div class='fitem' title='"+esc(tip||"Not in stored data yet")+"'><span class='fk'>"+termBtn(label,key)+"</span><span class='fv' style='color:var(--dim)'>—</span></div>":"<div class='fitem'><span class='fk'>"+termBtn(label,key,raw)+"</span><span class='fv'>"+val+"</span></div>";
+  let h="<div class='sec'>Fundamentals <span class='info' title='Calculated from stored statements and the latest stored close'>i</span></div><div class='fgrid'>";
+  h+=ft("Mkt Cap",mcap==null?null:crText(mcap/1e7),"Needs price × shares. Store the stock to fetch statements with share count.","mcap",mcap==null?null:mcap/1e7);
+  h+=ft("ROE",roe==null?null:fmt(roe,2)+"%","Net profit (TTM) ÷ shareholders’ equity. Needs profit and equity.","roe",roe);
+  h+=ft("P/E (TTM)",pe==null?null:fmt(pe,2),pe==null?"Shown only when TTM profit is positive and stored.":"Market cap ÷ last 4 quarters’ net profit.","pe",pe);
+  h+=ft("EPS (TTM)",eps==null?null:"₹"+fmt(eps,2),"TTM net profit ÷ shares outstanding.","eps",eps);
+  h+=ft("P/B",pb==null?null:fmt(pb,2),"Market cap ÷ shareholders’ equity.","pb",pb);
+  h+=ft("Div Yield",divYield==null?null:fmt(divYield,2)+"%","Dividends in the last 365 days ÷ current price.","div_yield",divYield);
+  h+=ft("Industry P/E",null,"Needs peer P/E stored — not guessed.","industry_pe");
+  h+=ft("Book Value",bvps==null?null:"₹"+fmt(bvps,2),"Shareholders’ equity ÷ shares outstanding.","book_value",bvps);
+  h+=ft("Debt to Equity",de==null?null:fmt(de,2),"Total debt ÷ shareholders’ equity.","debt_to_equity",de);
+  h+=ft("Face Value",fv==null||isNaN(fv)?null:"₹"+fmt(fv,2),"From the GitHub Indian-market directory when available.","face_value",fv);
+  h+="</div>";
+  if(!items.length)h+="<p class='sec-note' style='margin-top:10px'>No statement periods stored yet, so ratios stay “—”. Store or preview the stock — nothing is invented.</p>";
+  host.innerHTML=h;
+}
+
+/* ---- Financial performance: Quarterly / Yearly numbers (bars go to Block 3) ---- */
+function renderFinPerf(F){
+  const host=$("#finPerfBody");if(!host)return;
+  const items=finItems(F);
+  const rows=items.filter(p=>p.period_type===(finPerfMode==="q"?"quarterly":"yearly"));
+  const use=rows.length?rows:items;
+  let h="<div class='sec'>Financial performance</div><div class='seg'><button data-m='q' class='"+(finPerfMode==="q"?"on":"")+"'>Quarterly</button><button data-m='y' class='"+(finPerfMode==="y"?"on":"")+"'>Yearly</button></div>";
+  if(!use.length){
+    h+="<p class='small'>No statements stored yet. Store or preview this stock, or import your own Screener export in Block 6.</p>";
+  }else{
+    const last=use[use.length-1];
+    const prev=finPerfMode==="q"?(use.length>=5?use[use.length-5]:null):(use.length>=2?use[use.length-2]:null);
+    const yr=last.period_end?String(last.period_end).slice(0,4):"";
+    const mo=last.period_end?MON[Number(String(last.period_end).slice(5,7))-1]||"":"";
+    const rev=inrCr(num(last.revenue),last),pat=inrCr(num(last.net_profit),last);
+    const dRev=pctChg(num(last.revenue),prev?num(prev.revenue):null),dPat=pctChg(num(last.net_profit),prev?num(prev.net_profit):null);
+    const dSpan=(v)=>v==null?"":"<div class='delta "+(v<0?"neg":"pos")+"'>"+(v>=0?"+":"")+fmt(v,2)+"% vs "+(finPerfMode==="q"?"same quarter last year":"previous year")+"</div>";
+    h+="<p class='sec-note'><b style='color:#fff'>"+(mo?mo.toUpperCase()+" '"+yr.slice(2):"Latest")+"</b> · period ended "+esc(last.period_end)+"</p>";
+    h+="<div class='fp-cols'>"+
+      "<div class='fp-col'><div class='lbl'><i style='background:#6c7b93'></i>REVENUE</div><div class='val'>"+(rev==null?"—":"₹"+fmt(rev,0))+"<small>Cr</small></div>"+dSpan(dRev)+"</div>"+
+      "<div class='fp-col'><div class='lbl'><i style='background:var(--up)'></i>PROFIT</div><div class='val'>"+(pat==null?"—":"₹"+fmt(pat,0))+"<small>Cr</small></div>"+dSpan(dPat)+"</div>"+
+      "</div>";
+    if(last.filled_from_annual&&last.filled_from_annual.length)h+="<p class='sec-note' style='margin-top:8px'>Some fields on this period were filled from the year-end statement (marked in the table below).</p>";
+  }
+  host.innerHTML=h;
+  host.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{finPerfMode=b.dataset.m;renderFinPerf(F);renderBars(F)}));
+}
+
+/* ---- Growth: 1Y (TTM) and 3Y CAGR for revenue & profit ---- */
+function renderGrowth(A,F){
+  const host=$("#growthBody");if(!host)return;
+  const items=finItems(F);
+  const q=items.filter(p=>p.period_type==="quarterly");
+  const y=items.filter(p=>p.period_type==="yearly");
+  function ttmAt(list,endIdx,key){ // sum 4 quarters ending at endIdx (inclusive)
+    if(endIdx-3<0)return null;let s=0;for(let i=endIdx-3;i<=endIdx;i++){if(num(list[i][key])==null)return null;s+=num(list[i][key])}return s;
+  }
+  let rev1=null,pat1=null,rev3=null,pat3=null;
+  if(q.length>=8){
+    rev1=pctChg(ttmAt(q,q.length-1,"revenue"),ttmAt(q,q.length-5,"revenue"));
+    pat1=pctChg(ttmAt(q,q.length-1,"net_profit"),ttmAt(q,q.length-5,"net_profit"));
+  }else if(y.length>=2){
+    rev1=pctChg(num(y[y.length-1].revenue),num(y[y.length-2].revenue));
+    pat1=pctChg(num(y[y.length-1].net_profit),num(y[y.length-2].net_profit));
+  }
+  if(y.length>=4){
+    const a=y[y.length-1],b=y[y.length-4];
+    if(num(a.revenue)>0&&num(b.revenue)>0)rev3=(Math.pow(num(a.revenue)/num(b.revenue),1/3)-1)*100;
+    if(num(a.net_profit)>0&&num(b.net_profit)>0)pat3=(Math.pow(num(a.net_profit)/num(b.net_profit),1/3)-1)*100;
+  }else if(q.length>=16){
+    const a=ttmAt(q,q.length-1,"revenue"),b=ttmAt(q,q.length-13,"revenue");
+    if(a>0&&b>0)rev3=(Math.pow(a/b,1/3)-1)*100;
+    const c=ttmAt(q,q.length-1,"net_profit"),d=ttmAt(q,q.length-13,"net_profit");
+    if(c>0&&d>0)pat3=(Math.pow(c/d,1/3)-1)*100;
+  }
+  const cell=v=>"<td class='"+(v==null?"":(v<0?"neg":"pos"))+"'>"+signed(v,1)+(v==null?"":"%")+"</td>";
+  let h="<div class='sec'>Growth <span class='info' title='TTM = last 4 quarters added up. CAGR = compound yearly growth.'>i</span></div>"+
+    "<table class='growth'><tr><th>Period</th><th>"+termBtn("Revenue","revenue")+"</th><th>"+termBtn("Profit","net_profit")+"</th></tr>"+
+    "<tr><td>"+termBtn("1Y (TTM)","growth_1y",null,"1Y (TTM)")+"</td>"+cell(rev1)+cell(pat1)+"</tr>"+
+    "<tr><td>"+termBtn("3Y CAGR","cagr",null,"3Y CAGR")+"</td>"+cell(rev3)+cell(pat3)+"</tr></table>";
+  if(!items.length)h+="<p class='sec-note' style='margin-top:8px'>Needs at least two stored periods; more history unlocks 3Y CAGR.</p>";
+  host.innerHTML=h;
+}
+
+/* ---- Data check: what the agent could get, fill, or had to leave blank ---- */
+function renderDataGaps(F){
+  const host=$("#gapBody");if(!host)return;
+  const items=finItems(F);
+  const sec="<div class='sec'>Data check by the agent <span class='info' title='What the Data Service could obtain, what it filled, and what it left blank'>i</span></div>";
+  if(!items.length){
+    host.innerHTML=sec+"<div class='dlv-box'><div class='small'>No statement periods for "+esc(currentSym)+" are stored or came back right now. The agent’s ways of getting data: Yahoo statements (quarterly + yearly, legacy attributes, alternate exchange listing), GitHub directory (company/ISIN/face value), TejHQ prices, and any Screener export you imported. Nothing was invented — try Store again later, or import your own Screener CSV in Block 6.</div></div>";
+    return;
+  }
+  const last=items[items.length-1];
+  const fields=[["revenue","Revenue"],["operating_profit","Operating profit"],["net_profit","Net profit"],["total_debt","Total debt"],["operating_cash_flow","Operating cash flow"],["equity","Shareholders’ equity"],["total_assets","Total assets"],["shares_outstanding","Shares outstanding"]];
+  const have=fields.filter(f=>num(last[f[0]])!=null).map(f=>f[1]);
+  const miss=fields.filter(f=>num(last[f[0]])==null).map(f=>f[1]);
+  const filled=(last.filled_from_annual||[]);
+  const src=last.provider_symbol?("Yahoo "+last.provider_symbol):(String(last.statement_basis||"").includes("screener")?"your Screener export":"stored data");
+  let h=sec+"<div class='dlv-box'><div class='small' style='margin-bottom:8px'>Latest period <b style='color:#fff'>"+esc(last.period_end)+"</b> · "+items.length+" period(s) available · source: <b style='color:#fff'>"+esc(src)+"</b></div>";
+  h+="<div class='small'>Present: "+have.map(x=>"<span class='pill' style='color:#9fe8c9;background:#0d1f19'>"+esc(x)+"</span>").join(" ")+"</div>";
+  if(miss.length)h+="<div class='small' style='margin-top:8px'>Not in this source — shown as “—”, never guessed: "+miss.map(x=>"<span class='pill'>"+esc(x)+"</span>").join(" ")+"</div>";
+  if(filled.length)h+="<div class='small' style='margin-top:8px'>Filled by the agent from the year-end statement: "+filled.map(x=>"<span class='pill'>"+esc(x)+"</span>").join(" ")+"</div>";
+  h+="<div class='small' style='margin-top:8px'>Agent rules: line names matched in any vendor naming style · quarterly first, yearly fills gaps · alternate listing (.NS ↔ .BO) tried if the first returns nothing · banks have no “operating profit” line, so it stays blank.</div></div>";
+  host.innerHTML=h;
+}
+
+/* ---- Your Screener export (imported by you in Block 6) shown in the same card style ---- */
+function renderScreenerData(F){
+  const host=$("#screenerBody");if(!host)return;
+  const recs=(F||[]).filter(r=>{const p=r.payload||r;return r.source_group==="screener_export"||String(p.statement_basis||"").includes("screener")});
+  if(!recs.length){host.innerHTML="";return}
+  const src=recs[0].source||"Screener export";
+  const items=finItems(recs);
+  const latest=items[items.length-1]||{};
+  const raw=latest.raw_metrics||{};
+  const keys=Object.keys(raw).slice(0,16);
+  let h="<div class='sec'>From your Screener export <span class='info' title='Rows you imported yourself in Block 6. Labelled as your source, never silently merged into verified data.'>i</span></div>"+
+    "<p class='sec-note'>Source: <b style='color:#fff'>"+esc(src)+"</b> <span class='pill'>your import · "+items.length+" period(s)</span> <span class='pill'>not cross-verified</span></p>";
+  if(keys.length)h+="<div class='fgrid'>"+keys.map(k=>"<div class='fitem'><span class='fk'>"+esc(k)+"</span><span class='fv'>"+fmt(raw[k],2)+"</span></div>").join("")+"</div>";
+  h+="<div style='overflow-x:auto;margin-top:12px'><table class='growth'><tr><th>Period</th><th>Revenue</th><th>Op. profit</th><th>Net profit</th><th>Debt</th><th>OCF</th></tr>"+
+    items.slice(-6).reverse().map(p=>"<tr><td>"+esc(p.period_end)+"</td><td>"+fmt(num(p.revenue),0)+"</td><td>"+fmt(num(p.operating_profit),0)+"</td><td>"+fmt(num(p.net_profit),0)+"</td><td>"+fmt(num(p.total_debt),0)+"</td><td>"+fmt(num(p.operating_cash_flow),0)+"</td></tr>").join("")+
+    "</table></div><p class='sec-note' style='margin-top:6px'>Amounts in ₹ crore as exported. Screener terms allow personal viewing only — keep this export private.</p>";
+  host.innerHTML=h;
+}
+
+/* ---- Shareholding pattern ---- */
+function renderHolding(A){
+  const host=$("#holdingBody");if(!host)return;
+  const o=(A&&A.latest_ownership)||null;
+  let h="<div class='sec'>Shareholding pattern</div>";
+  if(!o){
+    host.innerHTML=h+"<p class='small'>Shareholding is not stored for "+esc(currentSym)+" yet. Import a shareholding CSV (promoter / FII / DII / public) in Block 6 — it will be shown here by quarter.</p>";return;
+  }
+  const q=(o.quarter_end||o.period_end||"");
+  const ql=q?((MON[Number(String(q).slice(5,7))-1]||"")+" '"+String(q).slice(2,4)):"Latest";
+  const parts=[["Promoter","promoter_pct","#8b6cff"],["FII","fpi_pct","#4a9eea"],["DII","dii_pct","#a4b04f"],["Public","public_pct","#f0a52e"]];
+  h+="<div class='hold'><div class='hold-q'><span style='color:#fff;border-color:#5a606c'>"+esc(ql)+"</span></div>";
+  parts.forEach(p=>{
+    const v=num(o[p[1]]);
+    h+="<div class='hold-row'><span class='hl'>"+p[0]+"</span><div class='ht'><i style='width:"+(v==null?0:Math.max(0,Math.min(100,v)))+"%;background:"+p[2]+"'></i></div><span class='hp'>"+(v==null?"—":fmt(v,2)+"%")+"</span></div>";
+  });
+  if(num(o.pledged_promoter_pct)!=null)h+="<p class='sec-note'>Promoter pledged: "+fmt(num(o.pledged_promoter_pct),2)+"%</p>";
+  h+="</div>";
+  host.innerHTML=h;
+}
+
+/* ---- Similar stocks (same-sector peers with stored prices) ---- */
+async function renderSimilar(){
+  const host=$("#similarBody");if(!host)return;
+  host.innerHTML="<div class='sec'>Similar stocks</div><p class='small'><span class='spin'></span>Looking up same-sector peers…</p>";
+  try{
+    const r=await api("/api/peers/"+encodeURIComponent(currentSym));
+    const list=(r.peers||[]).filter(p=>p && p.symbol && p.symbol!==currentSym).slice(0,6);
+    if(!list.length){host.innerHTML="<div class='sec'>Similar stocks</div><p class='small'>No same-sector peers with stored data yet. Store more companies and they will appear here (nothing guessed).</p>";return}
+    host.innerHTML="<div class='sec'>Similar stocks <span class='info' title='Same sector as this stock, from stored sector data'>i</span></div><div class='similar'>"+
+      list.map(p=>{
+        const ch=p.change_1d_pct,px=p.last_close;
+        return "<button class='sim-row' data-sym='"+esc(p.symbol)+"'><span class='logo'>"+esc(p.symbol.slice(0,3))+"</span>"+
+          "<span><span class='nm' style='display:block'>"+esc(p.company||p.symbol)+"</span><span class='sub'>"+esc(p.symbol)+" · "+esc(r.sector||"")+"</span></span>"+
+          "<span class='rt'><span class='price'>"+(px==null?"—":"₹"+fmt(px,2))+"</span><br><span class='chg2 "+(ch==null?"":(ch<0?"neg":"pos"))+"'>"+(ch==null?"price not stored":(ch>=0?"+":"")+fmt(ch,2)+"%")+"</span></span></button>";
+      }).join("")+"</div>";
+    host.querySelectorAll(".sim-row").forEach(b=>b.addEventListener("click",()=>openStock(b.dataset.sym)));
+  }catch(e){host.innerHTML="<div class='sec'>Similar stocks</div><p class='small'>Peer list unavailable: "+esc(e.message)+"</p>"}
+}
+
+/* ---- Support & Resistance (classic pivot points from last stored session) ---- */
+function renderPivots(){
+  const host=$("#pivBody");if(!host)return;
+  const sec="<div class='sec'>Support and Resistance <span class='info' title='Classic pivot points from the last stored session high, low and close'>i</span></div>";
+  if(!blockRows.length){host.innerHTML=sec+"<p class='small'>Needs at least one stored session.</p>";return}
+  const last=blockRows[blockRows.length-1];
+  const H=num(last.high),L=num(last.low),C=rowClose(last);
+  if(H==null||L==null||C==null){host.innerHTML=sec+"<p class='small'>The latest stored row has no high/low, so pivots are not computed.</p>";return}
+  const P=(H+L+C)/3,R1=2*P-L,S1=2*P-H,R2=P+(H-L),S2=P-(H-L),R3=H+2*(P-L),S3=L-2*(H-P);
+  const row=(n,v)=>"<div class='piv-row'><span>"+termBtn(n,"pivot",v,n)+"</span><span>"+fmt(v,2)+"</span></div>";
+  host.innerHTML=sec+"<div class='pivots'>"+
+    "<div class='piv-tag price'><span>PRICE "+fmt(C,2)+"</span></div>"+
+    row("R3",R3)+row("R2",R2)+row("R1",R1)+
+    "<div class='piv-tag pivot'><span>PIVOT "+fmt(P,2)+"</span></div>"+
+    row("S1",S1)+row("S2",S2)+row("S3",S3)+"</div>"+
+    "<p class='sec-note' style='margin-top:8px'>Calculated from "+esc(last.session_date||"latest session")+" (H "+fmt(H,2)+", L "+fmt(L,2)+", C "+fmt(C,2)+"). Textbook levels, not a signal.</p>";
+}
+
+/* ---- Moving averages (SMA & EMA 10/20/50) ---- */
+function renderMovingAverages(){
+  const host=$("#maBody");if(!host)return;
+  const sec="<div class='sec'>Moving averages <span class='info' title='Simple (MA) and exponential (EMA) averages of stored closes'>i</span></div>";
+  const closes=blockRows.map(r=>rowClose(r)).filter(v=>v!=null);
+  if(closes.length<10){host.innerHTML=sec+"<p class='small'>Needs at least 10 stored sessions to compute averages.</p>";return}
+  const sma=(n)=>{if(closes.length<n)return null;return closes.slice(-n).reduce((a,b)=>a+b,0)/n};
+  const ema=(n)=>{if(closes.length<n)return null;const k=2/(n+1);let e=closes.slice(0,n).reduce((a,b)=>a+b,0)/n;for(let i=n;i<closes.length;i++)e=closes[i]*k+e*(1-k);return e};
+  const lc=closes[closes.length-1];
+  let h=sec+"<table class='matab'><tr><th>Period</th><th>"+termBtn("MA","ma")+"</th><th>"+termBtn("EMA","ema")+"</th></tr>";
+  [10,20,50].forEach(n=>{
+    const m=sma(n),e=ema(n);
+    const c=(v)=>v==null?"—":"<td class='"+(v<=lc?"up":"dn")+"'>"+fmt(v,2)+"</td>";
+    h+="<tr><td>"+n+"D</td>"+c(m).replace("<td","<td")+c(e)+"</tr>";
+  });
+  h+="</table><p class='sec-note' style='margin-top:8px'>Green = price is above the average, red = below. Uses stored closes, "+closes.length+" sessions.</p>";
+  host.innerHTML=h;
+}
+
+/* ---- Delivery volume % (only if the stored rows actually carry delivery data) ---- */
+function renderDelivery(){
+  const host=$("#dlvBody");if(!host)return;
+  const sec="<div class='sec'>Delivery volume percentage <span class='info' title='Delivery data comes only from a source that provides it (e.g. TejHQ with a key) or your own import'>i</span></div>";
+  const withD=blockRows.filter(r=>num(r.delivery_pct)!=null||num(r.delivery_quantity)!=null);
+  if(!withD.length){host.innerHTML=sec+"<p class='small'>Delivery % is not stored for this stock. ORBIT’s free sources don’t include it — it appears here automatically once rows carry delivery data (TejHQ key on the server, or an imported CSV). Nothing is guessed.</p>";return}
+  const l=withD[withD.length-1];
+  host.innerHTML=sec+"<div class='dlv-box'><div class='sec-note'><b style='color:#fff'>"+esc(l.session_date||"")+"</b></div>"+
+    "<div class='dlv-line'><span>Total traded volume</span><b>"+(num(l.volume)==null?"—":fmt(num(l.volume),0))+"</b></div>"+
+    "<div class='dlv-line'><span>Delivery volume</span><b>"+(num(l.delivery_quantity)==null?"—":fmt(num(l.delivery_quantity),0))+"</b></div>"+
+    "<div class='dlv-line big'><span>"+termBtn("Delivery percentage","delivery",num(l.delivery_pct))+"</span><b>"+(num(l.delivery_pct)==null?"—":fmt(num(l.delivery_pct),2)+"%")+"</b></div></div>";
+}
+
+/* ---- Events (results, dividends, splits) from stored events ---- */
+function renderEvents(A){
+  const host=$("#eventsWrap");if(!host)return;
+  const evs=((A&&A.recent_events)||[]).slice().sort((a,b)=>String(b.event_date||"").localeCompare(String(a.event_date||"")));
+  let h="<div class='sec' style='margin-top:22px'>Events <span class='info' title='Corporate events stored for this stock: results, dividends, splits'>i</span></div>";
+  if(!evs.length){host.innerHTML=h+"<p class='small'>No corporate events stored yet (results dates, dividends, splits). They appear after a store fetch.</p>";return}
+  h+=evs.slice(0,10).map(e=>{
+    const d=String(e.event_date||"");const day=d.slice(8,10)||"—";const mo=MON[Number(d.slice(5,7))-1]||"";
+    const type=String(e.event_type||"event").replace(/_/g," ");
+    const title=type.charAt(0).toUpperCase()+type.slice(1)+(e.title&&!/^(dividend|stock split)/i.test(e.title)?" — "+e.title:"");
+    const amt=num(e.amount);
+    return "<div class='ev'><div class='dt'>"+esc(day)+"<small>"+esc(mo)+"</small></div><div><div class='et'>"+esc(title)+"</div><div class='es'>"+esc(d)+(e.ex_date?" · ex-date "+esc(e.ex_date):"")+"</div></div>"+
+      (amt!=null?"<div class='ea'>₹"+fmt(amt,2)+"<small>per share</small></div>":"")+"</div>";
+  }).join("");
+  host.innerHTML=h;
+}
+
+/* ---- Recently viewed (local to this browser, nothing sent to Neon) ---- */
+function renderRecent(sym){
+  const host=$("#recentBody");if(!host)return;
+  let list=[];
+  try{list=JSON.parse(localStorage.getItem("orbit_recent")||"[]")||[]}catch(e){list=[]}
+  if(sym){
+    const lc=lastCloseOf(),prev=rowClose(blockRows[blockRows.length-2]);
+    const ch=(lc!=null&&prev)?(lc/prev-1)*100:null;
+    list=list.filter(x=>x.sym!==sym);
+    list.unshift({sym:sym,price:lc,chg:ch});
+    list=list.slice(0,10);
+    try{localStorage.setItem("orbit_recent",JSON.stringify(list))}catch(e){}
+  }
+  if(!list.length){host.innerHTML="<p class='small'>Stocks you open will be listed here.</p>";return}
+  host.innerHTML=list.map(x=>"<button data-sym='"+esc(x.sym)+"' title='Open "+esc(x.sym)+"'><div class='av'>"+esc(String(x.sym).slice(0,4))+"</div><div class='rs'>"+esc(x.sym)+"</div><div class='rp "+(x.chg==null?"":(x.chg<0?"neg":"pos"))+"'>"+(x.chg==null?"":(x.chg>=0?"+":"")+fmt(x.chg,2)+"%")+"</div></button>").join("");
+  host.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>openStock(b.dataset.sym)));
+}
+
+/* ---- Chips (Overview / Fundamentals / Technicals / News …) scroll to the block ---- */
+(function(){
+  const chips=document.querySelectorAll("#stockChips button");
+  chips.forEach(b=>b.addEventListener("click",()=>{
+    chips.forEach(x=>x.classList.remove("on"));b.classList.add("on");
+    const el=document.getElementById(b.dataset.go);
+    if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+})();
+
+/* ---- Bottom action bar: practice portfolio Buy / Sell / SIP (never real trades) ---- */
+(function(){
+  const buy=$("#abBuy"),sell=$("#abSell"),sip=$("#abSip");
+  if(buy)buy.addEventListener("click",async()=>{
+    if(!currentSym)return;
+    const lc=lastCloseOf();
+    const p=prompt("Practice BUY — price per share (₹):",lc!=null?lc.toFixed(2):"");
+    if(p===null)return;const bp=Number(p);
+    if(!bp||bp<=0){toast("Enter a valid price");return}
+    const q=prompt("Quantity:", "1");if(q===null)return;
+    try{await api("/api/portfolio",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({symbol:currentSym,buy_price:bp,quantity:Number(q)||0,note:"practice buy"})});toast("Added practice buy "+currentSym+" @ ₹"+fmt(bp,2));loadPortfolio()}
+    catch(e){toast("Could not save: "+e.message)}
+  });
+  if(sell)sell.addEventListener("click",async()=>{
+    if(!currentSym)return;
+    try{
+      const r=await api("/api/portfolio?symbol="+encodeURIComponent(currentSym));
+      const list=r.entries||[];
+      if(!list.length){toast("No practice holdings for "+currentSym+" — use Buy first (practice only)");return}
+      const lines=list.map((e,i)=>(i+1)+") ₹"+fmt(e.buy_price,2)+" × "+fmt(e.quantity,0)+" ("+(e.pnl_pct==null?"—":fmt(e.pnl_pct,2)+"%")+")").join("\n");
+      const pick=prompt("Practice SELL — type the number to remove (no real trade):\n"+lines,"1");
+      if(pick===null)return;
+      const e=list[Number(pick)-1];
+      if(!e){toast("Not a valid number");return}
+      await api("/api/portfolio/"+e.id,{method:"DELETE"});
+      toast("Removed practice holding");loadPortfolio();
+    }catch(e){toast("Could not load portfolio: "+e.message)}
+  });
+  if(sip)sip.addEventListener("click",async()=>{
+    if(!currentSym)return;
+    const lc=lastCloseOf();
+    if(lc==null){toast("No stored price to value the SIP — store the stock first");return}
+    const a=prompt("Practice SIP — amount to invest (₹). Uses latest stored close ₹"+fmt(lc,2)+" as the buy price:","5000");
+    if(a===null)return;const amt=Number(a);
+    if(!amt||amt<=0){toast("Enter a valid amount");return}
+    try{await api("/api/portfolio",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({symbol:currentSym,buy_price:lc,quantity:amt/lc,note:"practice SIP"})});toast("Added practice SIP of ₹"+fmt(amt,0)+" in "+currentSym+" (no real trade)");loadPortfolio()}
+    catch(e){toast("Could not save SIP: "+e.message)}
+  });
+})();
+
+/* ======================================================================
+   ORBI — ORBIT's built-in explain + navigation AI (offline, deterministic).
+   It explains only what ORBIT shows (glossary + stored data), never invents
+   numbers, never gives buy/sell advice, and can navigate the platform for you.
+   Rename it here: the one constant below changes the name everywhere.
+   ====================================================================== */
+const AI_NAME="ORBI";
+let exState={term:null,value:null,label:null,info:null,topic:null};
+const exMask=$("#explainMask"), exBody=$("#exBody"), exChat=$("#exChat"), exSug=$("#exSug");
+if($("#exName"))$("#exName").textContent=AI_NAME;
+
+/* reading ("good or bad") score — same bands as the backend glossary */
+function termHealth(v,dir,bands){
+  if(v==null||v===""||isNaN(Number(v))||!bands||!dir||dir==="context")return null;
+  const x=Number(v),b=bands;
+  if(dir==="up"){
+    if(x<=b[0])return 0; if(x>=b[3])return 100;
+    const pts=[0,33,66,100];
+    for(let i=0;i<3;i++){if(x>=b[i]&&x<=b[i+1]){const sp=(b[i+1]-b[i])||1;return Math.round(Math.max(0,Math.min(100,pts[i]+(x-b[i])/sp*(pts[i+1]-pts[i])))*10)/10}}
+  }else{
+    if(x<=b[0])return 100; if(x>=b[3])return 0;
+    const pts=[100,66,33,0];
+    for(let i=0;i<3;i++){if(x>=b[i]&&x<=b[i+1]){const sp=(b[i+1]-b[i])||1;return Math.round(Math.max(0,Math.min(100,pts[i]+(x-b[i])/sp*(pts[i+1]-pts[i])))*10)/10}}
+  }
+  return null;
+}
+function hbClass(s){return s>=77?"s3":s>=55?"s2":s>=33?"s1":"s0"}
+function healthBar(info,indVal){
+  const sc=info.score;if(sc==null)return "";
+  const indSc=(indVal!=null&&info.bands)?termHealth(indVal,info.direction,info.bands):null;
+  return "<div class='hb'><div class='hb-track'>"+
+    "<span class='hb-mark' style='left:"+Math.max(2,Math.min(98,sc))+"%' title='This stock'></span>"+
+    (indSc!=null?"<span class='hb-mark ind' style='left:"+Math.max(2,Math.min(98,indSc))+"%' title='Industry median'></span>":"")+
+    "</div><div class='hb-scale'><span>Weaker</span><span>Average</span><span>Stronger</span></div></div>";
+}
+function renderTermCard(info){
+  const ind=info.industry||{};
+  const cur=info.current_display!=null?info.current_display:(info.current_value!=null?fmt(info.current_value)+(info.unit||""):null);
+  let h="<div class='ex-block'><div class='ex-label'>In simple words</div><div class='ex-text'>"+esc(info.definition||"")+"</div></div>";
+  if(info.score!=null||ind.available||ind.note){
+    h+="<div class='ex-facts'>";
+    if(info.score!=null){
+      h+="<div class='ex-label'>Good or bad? — this stock reads "+(cur?esc(cur):"—")+"</div>"+healthBar(info,ind.value)+
+        "<div class='hb-row'><span class='hb-verdict "+hbClass(info.score)+"'>"+esc(info.verdict||"")+" · "+fmt(info.score,0)+"/100</span>"+
+        (ind.available?"<span class='small'>Industry median: <b style='color:#c9b8ff'>"+esc(ind.display||"—")+"</b> — the purple tick</span>":"")+"</div>";
+    } else if(ind.available){
+      h+="<div class='ex-label'>Industry median</div><div class='ex-text'>"+esc(ind.display||"—")+"</div>";
+    }
+    if(ind.note)h+="<div class='small' style='margin-top:6px'>"+esc(ind.note)+"</div>";
+    h+="</div>";
+  }
+  if(info.formula)h+="<div class='ex-block'><div class='ex-label'>How it is calculated</div><div class='ex-text' style='font-family:ui-monospace,Menlo,monospace;font-size:12.5px'>"+esc(info.formula)+"</div></div>";
+  if(info.guide)h+="<div class='ex-block'><div class='ex-label'>Rule of thumb</div><div class='ex-text'>"+esc(info.guide)+"</div></div>";
+  return h;
+}
+function exPush(who,text){
+  const d=document.createElement("div");d.className="ex-msg "+(who==="me"?"me":"ai");
+  d.innerHTML=esc(text==null?"":String(text)).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>");
+  exChat.appendChild(d);
+  const pop=exMask.querySelector(".ex-pop");if(pop)pop.scrollTop=pop.scrollHeight;
+  return d;
+}
+function exSetSug(list){
+  exSug.innerHTML=(list||[]).map(s=>"<button type='button' data-q='"+esc(s.q||s.label||"")+"'>"+esc(s.label||s.q||"")+"</button>").join("");
+  exSug.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>exAsk(b.dataset.q)));
+}
+function exOpenShell(){
+  exMask.classList.remove("hidden");
+  exBody.innerHTML="<p class='small'><span class='spin'></span>"+AI_NAME+" is reading…</p>";
+  exChat.innerHTML="";exSug.innerHTML="";
+  if($("#exTopics")){$("#exTopics").classList.add("hidden");$("#exTopics").innerHTML=""}
+}
+function exClose(){exMask.classList.add("hidden")}
+$("#exClose").addEventListener("click",exClose);
+exMask.addEventListener("click",e=>{if(e.target===exMask)exClose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!exMask.classList.contains("hidden"))exClose()});
+
+/* Open the explain popup for one tappable term (CAGR, P/E, ROE, 52W high, RSI …) */
+async function openTerm(key,value,label,meaning,formula){
+  if(!key)return;
+  exState={term:key,value:(value==null||value==="")?null:String(value),label:label||null,info:null,topic:null};
+  exOpenShell();
+  try{
+    const qs="?symbol="+encodeURIComponent(currentSym||"")+"&value="+encodeURIComponent(exState.value||"")+"&label="+encodeURIComponent(label||"");
+    let info=await api("/api/term/"+encodeURIComponent(key)+qs);
+    if(info.kind==="unknown"&&meaning){
+      info=Object.assign(info,{title:label||key,kind:"variable",definition:meaning,formula:formula||"",
+        guide:"This is an ORBIT-created variable. Its importance is its measured weight in Block 2 — how reliably it predicted returns in the past — not a good/bad health measure.",
+        direction:"context",bands:null,
+        industry:{available:false,value:null,display:null,note:"No industry median exists for this ORBIT-built variable — it is made from this stock's own data only."}});
+    }
+    exState.info=info;
+    $("#exTitle").textContent=(info.title||label||key);
+    exBody.innerHTML=renderTermCard(info);
+    let first=info.definition||"";
+    if(info.score!=null)first+=" This stock reads "+(info.current_display||exState.value||"—")+" — "+(info.verdict||"")+" on the reading bar.";
+    if(info.industry&&info.industry.available)first+=" Industry median: "+info.industry.display+".";
+    exPush("ai",first);
+    exSetSug([{label:"Is it good or bad?",q:"Is it good or bad?"},{label:"Industry average",q:"What is the industry average?"},{label:"How is it calculated?",q:"How is it calculated?"}]);
+  }catch(e){exBody.innerHTML="<div class='err'>"+esc(e.message)+"</div>"}
+}
+
+/* Open the explain popup for a whole block / screen */
+async function openExplain(topic){
+  const sym=(($("#stockView")&&!$("#stockView").classList.contains("hidden"))||($("#blockView")&&!$("#blockView").classList.contains("hidden")))?(currentSym||""):"";
+  exState={term:null,value:null,label:null,info:null,topic:topic};
+  exOpenShell();
+  try{
+    const info=await api("/api/explain/"+encodeURIComponent(topic)+(sym?"?symbol="+encodeURIComponent(sym):""));
+    $("#exTitle").textContent=(info.title||"Explain");
+    let h="<div class='ex-block'><div class='ex-label'>What it is</div><div class='ex-text'>"+esc(info.what||"")+"</div></div>"+
+      "<div class='ex-block'><div class='ex-label'>How ORBIT gets it</div><div class='ex-text'>"+esc(info.how||"")+"</div></div>"+
+      "<div class='ex-block'><div class='ex-label'>Good to know</div><div class='ex-text'>"+esc(info.tip||"")+"</div></div>";
+    if((info.current||[]).length)h+="<div class='ex-facts'><div class='ex-label'>"+esc(sym)+" right now</div>"+info.current.map(x=>"<div>• "+esc(x)+"</div>").join("")+"</div>";
+    exBody.innerHTML=h;
+    exSetSug([{label:"What is CAGR?",q:"What is CAGR?"},{label:"Is ROE good or bad?",q:"Is ROE good or bad?"},{label:"Open charts",q:"open charts"},{label:"Go home",q:"go home"}]);
+  }catch(e){exBody.innerHTML="<div class='err'>"+esc(e.message)+"</div>"}
+}
+
+/* Navigation requests: "open charts", "show shareholding", "open TCS", "go home" … */
+function exRunNav(nav){
+  try{
+    if(!nav)return "";
+    if(nav.kind==="home"){location.hash="#/";return "Opening the home page…";}
+    if(nav.kind==="stock"){openStock(nav.symbol);return "Opening "+nav.symbol+"…";}
+    if(nav.kind==="sub"){
+      if(!currentSym)return "Open a stock first and I can jump to its "+nav.label+" page.";
+      openBlock(currentSym,nav.block);return "Opening "+nav.label+"…";
+    }
+    if(nav.kind==="goto"){
+      const tgt=nav.target,label=nav.label||tgt;
+      const go=()=>{const el=document.getElementById(tgt);if(!el)return false;const det=el.closest("details");if(det&&!det.open)det.open=true;el.scrollIntoView({behavior:"smooth",block:"start"});if(["topicQ","noteText","impFile","alertTarget"].includes(tgt)&&el.focus)setTimeout(()=>{try{el.focus({preventScroll:true})}catch(e){}},500);return true};
+      const onHome=!$("#homeView").classList.contains("hidden");
+      const onBlock=!$("#blockView").classList.contains("hidden");
+      if(onHome){
+        if(!currentSym)return "Open a stock first (search on the home page), then I can take you to its "+label+".";
+        location.hash="#/stock/"+encodeURIComponent(currentSym);
+        setTimeout(()=>{if(!go())setTimeout(go,1400)},900);
+        return "Opening "+currentSym+" then jumping to "+label+"…";
+      }
+      if(onBlock&&currentSym){
+        restoreBlockToStock();location.hash="#/stock/"+encodeURIComponent(currentSym);
+        setTimeout(()=>{if(!go())setTimeout(go,1400)},900);
+        return "Jumping to "+label+"…";
+      }
+      if(go())return "";
+      return "I couldn't find "+label+" on this page.";
+    }
+  }catch(e){return ""}
+  return "";
+}
+
+/* Ask ORBI a question (uses the current term as context, if one is open) */
+async function exAsk(text){
+  const q=(text||"").trim();if(!q)return;
+  exPush("me",q);
+  const typing=exPush("ai","…");
+  const input=$("#exAsk"),send=$("#exSend");
+  if(input)input.value="";
+  if(send)send.disabled=true;
+  try{
+    const params="?q="+encodeURIComponent(q)+"&symbol="+encodeURIComponent(currentSym||"")+"&term="+encodeURIComponent(exState.term||"")+"&value="+encodeURIComponent(exState.value||"");
+    const r=await api("/api/ask"+params);
+    typing.remove();
+    exPush("ai",r.answer||"");
+    if(r.nav){setTimeout(exClose,900)}
+    else if(r.term&&r.term.key&&r.term.kind!=="unknown"&&r.term.key!==exState.term){
+      exState.term=r.term.key;exState.info=r.term;exState.value=r.term.current_value!=null?String(r.term.current_value):null;
+      $("#exTitle").textContent=(r.term.title||q);
+      exBody.innerHTML=renderTermCard(r.term);
+    }
+    if(r.suggestions&&r.suggestions.length)exSetSug(r.suggestions);
+  }catch(e){typing.remove();exPush("ai","Sorry — "+e.message)}
+  if(send)send.disabled=false;
+}
+$("#exSend").addEventListener("click",()=>exAsk($("#exAsk").value));
+$("#exAsk").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();exAsk($("#exAsk").value)}});
+$("#exMore").addEventListener("click",async()=>{
+  const box=$("#exTopics");
+  if(!box.classList.contains("hidden")){box.classList.add("hidden");return}
+  box.innerHTML="<p class='small'>Loading topics…</p>";box.classList.remove("hidden");
+  try{
+    const r=await api("/api/explain");
+    box.innerHTML=(r.topics||[]).map(t=>"<button type='button' data-topic='"+esc(t.key)+"'>"+esc(t.title)+"</button>").join("");
+    box.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>openExplain(b.dataset.topic)));
+  }catch(e){box.innerHTML="<p class='small'>"+esc(e.message)+"</p>"}
+});
+$("#explainFab").addEventListener("click",()=>{
+  const mb=location.hash.match(/^#\/stock\/[^\/]+\/([a-z]+)/);
+  if(mb)return openExplain(mb[1]);
+  if(/^#\/stock\//.test(location.hash))return openExplain("fund");
+  openExplain("home");
+});
+/* Any tappable term or ⓘ icon opens ORBI (one listener for the whole page) */
+document.addEventListener("click",e=>{
+  const t=e.target.closest(".tterm");
+  if(t){e.preventDefault();e.stopPropagation();openTerm(t.dataset.term,t.dataset.val||null,t.dataset.label||t.textContent,(t.dataset.meaning||null),(t.dataset.formula||null));return}
+  const inf=e.target.closest(".sec .info");
+  if(inf){
+    const host=inf.closest("[id]");
+    const map={keyStats:"keystats",scoreBody:"score",perfBody:"performance",fundGrid:"ratios",finPerfBody:"finperf",growthBody:"growth",gapBody:"datacheck",screenerBody:"screener",holdingBody:"holding",similarBody:"similar",watchBody:"watch",aiInsights:"insights",pivBody:"pivots",maBody:"ma",dlvBody:"delivery",eventsWrap:"events",chartBody:"charts"};
+    if(host&&map[host.id]){e.preventDefault();openExplain(map[host.id]);return}
+  }
+  const chip=e.target.closest(".ex-chip");
+  if(chip){e.preventDefault();openExplain(chip.dataset.topic);return}
+});
+
+/* ---- E · Key stats at a glance (terminal-style tile grid, top of Block 1) ---- */
+function renderKeyStats(A,F){
+  const host=$("#keyStats");if(!host)return;
+  const items=finItems(F);
+  const latest=items[items.length-1]||null;
+  const lc=lastCloseOf();
+  if(!items.length&&lc==null){host.innerHTML="";return}
+  let shares=null;for(let i=items.length-1;i>=0;i--){if(num(items[i].shares_outstanding)){shares=num(items[i].shares_outstanding);break}}
+  const patTTM=ttmOf(items,"net_profit");
+  const pat=patTTM!=null?patTTM*1e7:null;
+  const equity=latest&&num(latest.equity)!=null?num(latest.equity)*1e7:null;
+  const debt=latest&&num(latest.total_debt)!=null?num(latest.total_debt)*1e7:null;
+  const mcap=(lc!=null&&shares)?lc*shares:null;
+  const pe=(mcap!=null&&pat&&pat>0)?mcap/pat:null;
+  const roe=(pat!=null&&equity&&equity>0)?pat/equity*100:null;
+  const de=(debt!=null&&equity&&equity>0)?debt/equity:null;
+  const rev=latest?num(latest.revenue):null;
+  const op=latest?num(latest.operating_profit):null;
+  const np=latest?num(latest.net_profit):null;
+  const ocf=latest?num(latest.operating_cash_flow):null;
+  const ce=latest?num(latest.capital_employed):null;
+  const opm=(rev&&op!=null)?op/rev*100:null;
+  const roce=(ce&&op!=null)?op/ce*100:null;
+  const ocfpat=(np&&ocf!=null&&np!==0)?ocf/np:null;
+  const dtr=(rev&&debt!=null&&latest&&num(latest.total_debt)!=null)?num(latest.total_debt)/rev:null;
+  const q=items.filter(p=>p.period_type==="quarterly");
+  function ttmAt(list,endIdx,key){if(endIdx-3<0)return null;let s=0;for(let i=endIdx-3;i<=endIdx;i++){if(num(list[i][key])==null)return null;s+=num(list[i][key])}return s}
+  let rev1=null,pat1=null;
+  const y=items.filter(p=>p.period_type==="yearly");
+  if(q.length>=8){rev1=pctChg(ttmAt(q,q.length-1,"revenue"),ttmAt(q,q.length-5,"revenue"));pat1=pctChg(ttmAt(q,q.length-1,"net_profit"),ttmAt(q,q.length-5,"net_profit"))}
+  else if(y.length>=2){rev1=pctChg(num(y[y.length-1].revenue),num(y[y.length-2].revenue));pat1=pctChg(num(y[y.length-1].net_profit),num(y[y.length-2].net_profit))}
+  const tile=(label,val,key,raw,tone)=>{
+    const shown=(typeof val==="string")?val:(val==null?"—":fmt(val,2));
+    return "<div class='tile'><b"+(tone?" class='"+tone+"'":"")+">"+esc(shown)+"</b><span>"+termBtn(label,key,raw,label)+"</span></div>";
+  };
+  const pct=v=>v==null?null:fmt(v,1)+"%";
+  let h="<div class='sec'>Key stats at a glance <span class='info' title='Compact snapshot of the latest statement period and stored close. Tap any label to explain it.'>i</span></div>";
+  h+="<p class='sec-note'>"+(latest?"Latest period <b style='color:#fff'>"+esc(latest.period_end||"—")+"</b>"+(latest.period_type?" ("+esc(latest.period_type)+")":"")+" · ":"")+"tap any label for its meaning, industry median and good/bad bar</p>";
+  h+="<div class='tiles'>"+
+    tile("Revenue (latest)",rev==null?"—":"₹"+fmt(rev,0)+" Cr","revenue",rev)+
+    tile("Operating margin",pct(opm),"opm",opm)+
+    tile("Net profit",np==null?"—":"₹"+fmt(np,0)+" Cr","net_profit",np)+
+    tile("ROE (TTM)",pct(roe),"roe",roe)+
+    tile("Cash backing (OCF÷PAT)",ocfpat==null?"—":fmt(ocfpat,2)+"×","ocf_pat",ocfpat)+
+    tile("Revenue growth 1Y",pct(rev1),"growth_1y",rev1,rev1==null?"":(rev1<0?"neg":"pos"))+
+    tile("PAT growth 1Y",pct(pat1),"growth_1y",pat1,pat1==null?"":(pat1<0?"neg":"pos"))+
+    tile("ROCE (proxy)",pct(roce),"roce",roce)+
+    tile("Debt ÷ revenue",dtr==null?"—":fmt(dtr,2)+"×","debt_to_rev",dtr)+
+    tile("Mkt Cap",mcap==null?"—":crText(mcap/1e7),"mcap",mcap==null?null:mcap/1e7)+
+    tile("P/E (TTM)",pe==null?"—":fmt(pe,2),"pe",pe)+
+    tile("Shares outstanding",shares==null?"—":fmt(shares/1e6,1)+" mn","shares",shares==null?null:shares/1e6)+
+    "</div>";
+  host.innerHTML=h;
+}
+
+/* ---- D · Tickertape-style scorecard: ring + scored bars from ORBIT's own variables ---- */
+function lineMap(v,a,b,lo,hi){if(v==null||v===""||!isFinite(Number(v)))return null;v=Number(v);if(b===a)return lo;const s=lo+(v-a)/(b-a)*(hi-lo);return Math.max(0,Math.min(10,s))}
+function avgVals(arr){const ok=arr.filter(x=>x!=null&&isFinite(x));return ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null}
+function renderScorecard(model,F){
+  const host=$("#scoreBody");if(!host)return;
+  const sec="<div class='sec'>ORBIT scorecard <span class='info' title='A 0–10 summary of ORBIT\'s own variables in four groups. Tap any score for details.'>i</span></div>";
+  if(!model||model.available===false){host.innerHTML=sec+"<p class='small'>The scorecard appears once price history is stored for "+esc(currentSym)+" — nothing is estimated before then.</p>";return}
+  const by={};(model.variables||[]).forEach(v=>{if(v&&v.name!=null)by[v.name]=v.value});
+  /* Value needs P/E and P/B — same formulas as the Fundamentals grid */
+  const items=finItems(F);
+  const latest=items[items.length-1]||null;
+  const lc=lastCloseOf();
+  let shares=null;for(let i=items.length-1;i>=0;i--){if(num(items[i].shares_outstanding)){shares=num(items[i].shares_outstanding);break}}
+  const patTTM=ttmOf(items,"net_profit");
+  const pat=patTTM!=null?patTTM*1e7:null;
+  const equity=latest&&num(latest.equity)!=null?num(latest.equity)*1e7:null;
+  const mcap=(lc!=null&&shares)?lc*shares:null;
+  const pe=(mcap!=null&&pat&&pat>0)?mcap/pat:null;
+  const pb=(mcap!=null&&equity&&equity>0)?mcap/equity:null;
+  const scores={
+    momentum:avgVals([lineMap(by.return_3m_pct,-20,30,0,10),lineMap(by.return_1m_pct,-10,15,0,10),lineMap(by.agent_trend_strength,-10,10,0,10),lineMap(by.rsi_14,55,100,10,1),lineMap(by.price_vs_sma_50_pct,-15,15,0,10)]),
+    quality:avgVals([lineMap(by.fin_operating_margin_pct,0,30,0,10),lineMap(by.fin_net_margin_pct,0,20,0,10),lineMap(by.fin_ocf_to_net_profit,0,1.5,0,10),lineMap(by.fin_debt_to_revenue,0,2,10,0),lineMap(by.health_stock_health_bar,0,100,0,10)]),
+    growth:avgVals([lineMap(by.fin_revenue_growth_pct,-10,30,0,10),lineMap(by.fin_net_profit_growth_pct,-20,40,0,10)]),
+    value:avgVals([lineMap(pe,60,10,0,10),lineMap(pb,12,2,0,10)])
+  };
+  const overall=avgVals([scores.momentum,scores.quality,scores.growth,scores.value]);
+  const col=s=>s==null?"#2a2e37":(s>=6.5?"#16c784":(s>=4.5?"#f0a52e":"#ff6b3d"));
+  let h=sec+"<p class='sec-note'>0–10 from ORBIT's own variables — a description of stored data, not a rating or recommendation.</p>";
+  if(overall==null){h+="<p class='small'>Not enough stored data to score "+esc(currentSym)+" yet.</p>";host.innerHTML=h;return}
+  const pctr=Math.max(0,Math.min(100,overall*10));
+  h+="<div class='sc-wrap'><div class='sc-ring' style='background:conic-gradient("+col(overall)+" 0 "+pctr+"%,#1a1d24 "+pctr+"% 100%)'><i>"+fmt(overall,1)+"<small>/10</small></i></div><div class='sc-bars'>";
+  const rows=[["momentum","Momentum","sc_momentum","#4a9eea"],["quality","Quality","sc_quality","#8b6cff"],["growth","Growth","sc_growth","#16c784"],["value","Value","sc_value","#f0a52e"]];
+  rows.forEach(r=>{
+    const s=scores[r[0]];
+    h+="<div class='sc-row'><span>"+termBtn(r[1],r[2],s,r[1])+"</span><div class='sc-track'><i style='width:"+(s==null?0:Math.max(0,Math.min(100,s*10)))+"%;background:"+r[3]+"'></i></div><span class='sc-v'>"+(s==null?"—":fmt(s,1))+"</span></div>";
+  });
+  h+="</div></div>";
+  h+="<details><summary>How each score is built (and where it can mislead)</summary><div class='small' style='margin-top:8px;line-height:1.6'>"+
+    "<b style='color:#fff'>Momentum</b> — average of: 3M return (−20%→0, +30%→10), 1M return (−10%→0, +15%→10), trend strength (−10→0, +10→10), RSI-14 (55→10, 100→1), price vs 50-day average (−15%→0, +15%→10).<br>"+
+    "<b style='color:#fff'>Quality</b> — average of: operating margin (0%→0, 30%→10), net margin (0%→0, 20%→10), OCF÷PAT (0→0, 1.5→10), debt÷revenue (0→10, 2→0), stock health bar ÷ 10.<br>"+
+    "<b style='color:#fff'>Growth</b> — average of: revenue growth vs a year ago (−10%→0, +30%→10), profit growth (−20%→0, +40%→10).<br>"+
+    "<b style='color:#fff'>Value</b> — average of: P/E (60→0, 10→10, only when profit is positive), P/B (12→0, 2→10). Fixed bands, <b>not</b> industry-relative.<br>"+
+    "Any score whose inputs are missing shows “—”. The ring is the average of the scores that could be computed. This is a summary of stored history, not a forecast or recommendation.</div></details>";
+  host.innerHTML=h;
+}
+
+/* ---- C · Zerodha Kite-style watchlist + market-depth ladder ---- */
+async function renderWatchBlock(){
+  const host=$("#watchBody");if(!host)return;
+  const sec="<div class='sec'>Watchlist &amp; market depth <span class='info' title='Your watchlist stocks with stored close and 1-day change. Bid/ask depth only if a stored row carries it.'>i</span></div>";
+  host.innerHTML=sec+"<p class='small'><span class='spin'></span>Loading your watchlist…</p>";
+  try{
+    const r=await api("/api/watchlist/quotes");
+    const list=r.quotes||[];
+    if(!list.length){host.innerHTML=sec+"<p class='small'>Your watchlist is empty. Tap “Add to watchlist” below to keep stocks here — each row shows the latest stored close and 1-day change.</p>";return}
+    let h=sec+"<div class='wl'>";
+    list.slice(0,10).forEach(q=>{
+      const ch=q.change_1d_pct;
+      h+="<button type='button' class='wl-row"+(q.symbol===currentSym?" mine":"")+"' data-sym='"+esc(q.symbol)+"'>"+
+        "<span><span class='ws'>"+esc(q.symbol)+"</span>"+(q.symbol===currentSym?" <span class='pill'>this stock</span>":"")+"<br><span class='wsub'>"+(q.last_session?esc(q.last_session):"no stored price")+"</span></span>"+
+        "<span class='wp'>"+(q.last_close==null?"—":"₹"+fmt(q.last_close,2))+"<br><span class='wc "+(ch==null?"":(ch<0?"neg":"pos"))+"'>"+(ch==null?"":(ch>=0?"+":"")+fmt(ch,2)+"%")+"</span></span></button>";
+    });
+    h+="</div>";
+    /* Market depth: only real stored bid/ask; otherwise honest empty state */
+    const withDepth=list.filter(q=>q.depth&&(q.depth.bid!=null||q.depth.ask!=null));
+    h+="<div class='sec' style='font-size:15px'>Market depth</div>";
+    if(withDepth.length){
+      withDepth.slice(0,3).forEach(q=>{
+        const d=q.depth,bid=num(d.bid),ask=num(d.ask),bq=num(d.bid_qty),aq=num(d.ask_qty);
+        const mxq=Math.max(bq||0,aq||0,1);
+        h+="<div class='dlv-box' style='margin-top:6px'><div class='small'><b style='color:#fff'>"+esc(q.symbol)+"</b> · "+esc(d.session_date||"")+"</div><div class='ladder'>"+
+          "<div class='lrow'><span>Ask</span><div class='lbar ask' style='width:"+Math.max(4,(aq||0)/mxq*100)+"%'></div><span class='lq'>"+(ask==null?"—":fmt(ask,2))+"</span></div>"+
+          "<div class='lrow'><span>Bid</span><div class='lbar' style='width:"+Math.max(4,(bq||0)/mxq*100)+"%'></div><span class='lq'>"+(bid==null?"—":fmt(bid,2))+"</span></div>"+
+          "</div></div>";
+      });
+    }else{
+      h+="<p class='small'>No bid/ask depth is stored for your watchlist stocks. ORBIT's free sources give prices only, so the ladder stays empty rather than showing invented numbers.</p>";
+    }
+    host.innerHTML=h;
+    host.querySelectorAll(".wl-row").forEach(b=>b.addEventListener("click",()=>openStock(b.dataset.sym)));
+  }catch(e){host.innerHTML=sec+"<p class='small'>Watchlist unavailable: "+esc(e.message)+"</p>"}
+}
+
+/* Show the action bar only on the stock page */
+const _routeBase=route;
+route=function(){
+  _routeBase();
+  const bar=$("#actionBar");
+  if(bar)bar.classList.toggle("show",!!currentSym&&!$("#stockView").classList.contains("hidden"));
+};
 
 route();
 </script>

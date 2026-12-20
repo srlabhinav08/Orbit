@@ -444,6 +444,43 @@ def delete_snapshot(snap_id):
         return int(cur.rowcount or 0)
 
 
+def clear_all_data():
+    """Delete EVERYTHING stored in Neon/SQLite records + user tables. Irreversible."""
+    with connect() as db:
+        _user_tables(db)
+        total = 0
+        for table in ("records", "runs", "sync_state", "watchlist", "price_alerts",
+                      "user_notes", "snapshots", "practice_portfolio"):
+            try:
+                cur = db.execute(f"DELETE FROM {table}")
+                total += int(cur.rowcount or 0)
+            except Exception:
+                pass
+    return total
+
+
+def storage_stats():
+    """Lean-storage report: row counts per dataset/source + duplicate check.
+    Neon/Postgres already dedupes via ON CONFLICT(dataset,symbol,record_key,source)
+    in save_records — re-fetching the same stock overwrites, never piles up.
+    Shannon/Huffman-style compression is lossy for numbers and would corrupt
+    prices, so ORBIT keeps exact JSON in Postgres (which compresses internally)
+    and instead dedupes + lets the user clear. See Block 6 note."""
+    with connect() as db:
+        try:
+            rows = db.execute("SELECT dataset, source, COUNT(*) AS n FROM records GROUP BY dataset, source ORDER BY n DESC LIMIT 100").fetchall()
+            by_dataset = {}
+            for r in rows:
+                d = dict(r)
+                by_dataset.setdefault(d["dataset"], []).append({"source": d["source"], "rows": int(d["n"])})
+            total = sum(int(dict(r)["n"]) for r in rows)
+        except Exception:
+            by_dataset, total = {}, 0
+    return {"total_records": total, "by_dataset": by_dataset,
+            "dedupe": "ON CONFLICT upsert on (dataset,symbol,record_key,source) — refetch overwrites, never duplicates",
+            "compression_note": "Exact lossless JSON stored in Neon Postgres (server-side compression applies). Lossy Shannon/Huffman on prices would corrupt values, so it is deliberately not used for market data."}
+
+
 def distinct_symbols():
     with connect() as db:
         rows = db.execute("SELECT DISTINCT upper(symbol) AS symbol FROM records WHERE symbol<>'' ORDER BY symbol LIMIT 5000").fetchall()

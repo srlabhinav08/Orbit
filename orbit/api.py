@@ -47,6 +47,7 @@ class AcquireRequest(BaseModel):
     exchange:str="nse"
     lookback_days:int=Field(default=1825,ge=30,le=3650)
     datasets:list[str]=Field(default_factory=lambda:["market_daily","financials","events","instruments","macro_context"])
+    persist:bool=True
 
 
 @app.get("/health")
@@ -106,10 +107,58 @@ async def acquire(body:AcquireRequest,user:str=Depends(require_owner)):
     if body.exchange.lower() not in ("nse","bse"):
         raise HTTPException(422,"Exchange must be nse or bse.")
     try:
-        return await agent.acquire(symbols,body.exchange.lower(),body.lookback_days,body.datasets)
+        return await agent.acquire(symbols,body.exchange.lower(),body.lookback_days,body.datasets,persist=body.persist)
     except Exception as exc:
         logging.exception("ORBIT acquisition agent failed")
         raise HTTPException(502,"Acquisition agent failed safely: "+type(exc).__name__)
+
+
+@app.post("/api/ensure-stock/{symbol}")
+async def ensure_stock(symbol:str, force:bool=Query(False), persist:bool=Query(True), user:str=Depends(require_owner)):
+    """OG flow: any ticker typed in ORBIT is resolved automatically.
+    persist=True (Store button): fetch online/GitHub, analyse, SAVE to Neon.
+    persist=False (just opening a stock): fetch live only, save NOTHING to Neon.
+    Never scrapes Screener — Screener only via user-exported CSV import."""
+    import re as _re
+    from datetime import date as _date, timedelta as _td
+    sym = symbol.strip().upper()
+    if not _re.fullmatch(r"[A-Z0-9&.\-]{1,30}", sym or ""):
+        raise HTTPException(422, "Enter a valid NSE ticker, e.g. RELIANCE, TCS, SBIN.")
+    prices = db.get_records("market_daily", sym, limit=5)
+    fin = db.get_records("financials", sym, limit=5)
+    last_date = ""
+    if prices:
+        dates = sorted(str((r.get("payload") or {}).get("session_date") or r.get("observation_date") or "") for r in prices)
+        last_date = dates[-1] if dates else ""
+    stale = True
+    if last_date:
+        try:
+            y, m, d = (int(x) for x in last_date[:10].split("-"))
+            stale = (_date.today() - _date(y, m, d)) > _td(days=7).days
+        except Exception:
+            stale = True
+    need = force or not prices or not fin or stale
+    result = None
+    if need:
+        try:
+            result = await agent.acquire(
+                [sym], "nse", 1825,
+                ["market_daily", "financials", "events", "instruments"], persist=persist)
+        except Exception as exc:
+            logging.exception("ORBIT ensure-stock failed")
+            raise HTTPException(502, "Auto-fetch failed safely: " + type(exc).__name__)
+        prices = db.get_records("market_daily", sym, limit=5)
+        fin = db.get_records("financials", sym, limit=5)
+    summary = (result or {}).get("symbols", [{}])[0] if result else {}
+    return {
+        "symbol": sym, "fetched": bool(need), "persisted": bool(persist and need), "was_stale": bool(stale),
+        "structured_financials": (result or {}).get("structured_financials", {}).get(sym, []) if result else [],
+        "prices_stored": len(db.get_records("market_daily", sym, limit=1)) and "\\u22651" or 0,
+        "financial_periods_hint": len(fin),
+        "source_summary": summary,
+        "sources_used": ["TejHQ daily EOD", "Yahoo Finance (yfinance)", "GitHub Indian-market archive"],
+        "note": "Online auto-fetch only. Screener is never scraped (personal viewing only) — use Block 6 import for your own Screener export.",
+    }
 
 
 @app.get("/api/data")
@@ -184,26 +233,99 @@ def _peer_ratios(symbol):
     from .healthbars import _financial_periods, _latest_ratios, _sector_of, _peer_symbols
     sym = symbol.strip().upper()
     sector = _sector_of(sym)
+    def price_for(s):
+        try:
+            from .features import _series
+            rows = _series(s)
+        except Exception:
+            rows = []
+        if not rows:
+            return None, None
+        def px(r):
+            if r is None:
+                return None
+            v = r.get("adj_close") if r.get("adj_close") is not None else r.get("close")
+            try:
+                return float(v) if v is not None else None
+            except (TypeError, ValueError):
+                return None
+        last, prev = px(rows[-1]), px(rows[-2]) if len(rows) > 1 else None
+        chg = round((last / prev - 1) * 100, 2) if (last is not None and prev) else None
+        return (round(last, 2) if last is not None else None), chg
+
+    def _inr(v, p):
+        """Statement amounts in rupees. Yahoo/GitHub rows carry amount_unit 'INR'
+        (raw rupees); Screener exports and other rows without that tag are already crore."""
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            return None
+        unit = str((p or {}).get("amount_unit") or "").upper()
+        return v if unit == "INR" else v * 1e7
+
+    def _ttm_inr(periods, key):
+        q = [p for p in periods if p.get("period_type") == "quarterly" and p.get(key) is not None]
+        if len(q) >= 4:
+            vals = [_inr(p.get(key), p) for p in q[-4:]]
+            if all(v is not None for v in vals):
+                return sum(vals)
+        y = [p for p in periods if p.get("period_type") == "yearly" and p.get(key) is not None]
+        if y:
+            return _inr(y[-1].get(key), y[-1])
+        if periods:
+            return _inr(periods[-1].get(key), periods[-1])
+        return None
+
     def row_for(s):
         periods = _financial_periods(s)
         lr = _latest_ratios(periods)
+        px, chg = price_for(s)
+        inst = db.get_records("instruments", s, limit=1)
+        co = ""
+        if inst:
+            co = (inst[0].get("payload") or {}).get("company_name") or ""
+        latest = periods[-1] if periods else {}
+        rev_inr = _inr(latest.get("revenue"), latest)
+        op_inr = _inr(latest.get("operating_profit"), latest)
+        pat_ttm = _ttm_inr(periods, "net_profit")
+        equity = _inr(latest.get("equity"), latest)
+        debt = _inr(latest.get("total_debt"), latest)
+        shares = None
+        for p in reversed(periods):
+            try:
+                if p.get("shares_outstanding"):
+                    shares = float(p.get("shares_outstanding"))
+                    break
+            except (TypeError, ValueError):
+                continue
+        mcap = (px * shares) if (px and shares) else None
+        pe = round(mcap / pat_ttm, 2) if (mcap and pat_ttm and pat_ttm > 0) else None
+        pb = round(mcap / equity, 2) if (mcap and equity and equity > 0) else None
+        roe = round(pat_ttm / equity * 100, 2) if (pat_ttm is not None and equity and equity > 0) else None
+        de = round(debt / equity, 2) if (debt is not None and equity and equity > 0) else None
+        eps = round(pat_ttm / shares, 2) if (pat_ttm is not None and shares) else None
         return {"symbol": s, "period_end": lr.get("period_end"),
-                "revenue": (periods[-1].get("revenue") if periods else None),
+                "company": co, "last_close": px, "change_1d_pct": chg,
+                "revenue": (round(rev_inr / 1e7, 2) if rev_inr is not None else None),
+                "operating_profit": (round(op_inr / 1e7, 2) if op_inr is not None else None),
+                "net_profit": (round(pat_ttm / 1e7, 2) if pat_ttm is not None else None),
                 "operating_margin_pct": lr.get("operating_margin_pct"),
                 "net_margin_pct": lr.get("net_margin_pct"),
                 "debt_to_revenue": lr.get("debt_to_revenue"),
                 "ocf_to_net_profit": lr.get("ocf_to_net_profit"),
+                "roe_pct": roe, "debt_to_equity": de, "pe": pe, "pb": pb, "eps": eps,
                 "periods": len(periods)}
     mine = row_for(sym)
     peers = [row_for(p) for p in _peer_symbols(sym, sector)[:40]] if sector else []
-    with_data = [p for p in peers if p["revenue"] is not None]
+    with_data = [p for p in peers if p["revenue"] is not None or p["net_profit"] is not None]
     def med(key):
         vals = [p[key] for p in with_data if isinstance(p.get(key), (int, float))]
         return round(_med(vals), 4) if len(vals) >= 2 else None
+    metrics = ["revenue", "operating_profit", "net_profit", "operating_margin_pct", "net_margin_pct",
+               "debt_to_revenue", "ocf_to_net_profit", "roe_pct", "debt_to_equity", "pe", "pb", "eps"]
     return {"symbol": sym, "sector": sector, "mine": mine, "peers_with_data": len(with_data),
-            "industry_median": {"revenue": med("revenue"), "operating_margin_pct": med("operating_margin_pct"),
-                                "net_margin_pct": med("net_margin_pct"), "debt_to_revenue": med("debt_to_revenue"),
-                                "ocf_to_net_profit": med("ocf_to_net_profit")},
+            "industry_median": {k: med(k) for k in metrics},
+            "note": "Industry median = median of same-sector peers you have stored statements for (needs at least 2 peers with that figure). Amounts in ₹ crore. Missing stays null — never guessed.",
             "peers": peers[:12]}
 
 
@@ -337,6 +459,37 @@ def agent_explain(variable:str,user:str=Depends(require_owner)):
     return explain_variable(variable)
 
 
+# --- Built-in explainer (the travelling "✦ Explain" popup): deterministic, offline,
+#     explains the same stored data the screen shows — never invents facts. ---
+from .explain import explain as explain_topic, list_topics
+
+
+@app.get("/api/explain")
+def explain_topics(user:str=Depends(require_owner)):
+    return {"topics": list_topics()}
+
+
+@app.get("/api/explain/{topic}")
+def explain_one(topic:str, symbol:str=Query(""), user:str=Depends(require_owner)):
+    return explain_topic(topic, (symbol or "").strip().upper() or None)
+
+
+# --- Tappable data points: plain-English definition + industry median + good/bad health bar ---
+@app.get("/api/term/{key}")
+def term_lookup(key:str, symbol:str=Query(""), value:str=Query(""), label:str=Query(""),
+                user:str=Depends(require_owner)):
+    from .glossary import term_info
+    return term_info(key, (symbol or "").strip().upper() or None, value or None, label or None)
+
+
+@app.get("/api/ask")
+def ask_helper(q:str=Query("", max_length=300), symbol:str=Query(""), term:str=Query(""),
+               value:str=Query(""), user:str=Depends(require_owner)):
+    """Mini explain-AI chat: deterministic answers from the glossary + stored data only."""
+    from .glossary import answer_question
+    return answer_question(q, (symbol or "").strip().upper() or None, term or None, value or None, None)
+
+
 @app.get("/api/models/catalog")
 def models_catalog(user:str=Depends(require_owner)):
     return model_catalog()
@@ -375,11 +528,21 @@ def _overview_row(symbol):
     metrics, _ = _technical_metrics(payloads)
     m = ai_model(symbol)
     last = payloads[-1]
+    change_1d_pct = None
+    if len(payloads) >= 2:
+        try:
+            c1 = float(last.get("adj_close") or last.get("close"))
+            c0 = float(payloads[-2].get("adj_close") or payloads[-2].get("close"))
+            if c0:
+                change_1d_pct = round((c1 / c0 - 1) * 100, 2)
+        except Exception:
+            change_1d_pct = None
     return {
         "symbol": symbol,
         "company": (db.get_records("instruments", symbol, limit=1) or [{}])[0].get("payload", {}).get("company_name", "") if db.get_records("instruments", symbol, limit=1) else "",
         "last_close": metrics.get("latest_close") or last.get("close"),
         "last_session": last.get("session_date"),
+        "change_1d_pct": change_1d_pct,
         "return_1m_pct": metrics.get("return_1m_pct"),
         "return_3m_pct": metrics.get("return_3m_pct"),
         "rsi_14": metrics.get("rsi_14"),
@@ -391,14 +554,42 @@ def _overview_row(symbol):
     }
 
 @app.get("/api/suggest")
-def suggest(q: str = Query("", max_length=40), user: str = Depends(require_owner)):
-    q = (q or "").strip().upper()
-    pool = sorted(set(KNOWN_TICKERS) | set(db.distinct_symbols()) | {w["symbol"] for w in db.list_watchlist()})
-    if not q:
-        return {"suggestions": pool[:20]}
-    starts = [s for s in pool if s.startswith(q)]
-    contains = [s for s in pool if q in s and s not in starts]
-    return {"suggestions": (starts + contains)[:15]}
+async def suggest(q: str = Query("", max_length=60), user: str = Depends(require_owner)):
+    """Autofill for EVERY listed NSE stock: full directory (symbol + company name)
+    from the GitHub Indian-market archive, cached 12h in memory — nothing saved to Neon."""
+    from .sources import github_stock_directory
+    raw = (q or "").strip()
+    qu = raw.upper().replace(" ", "")
+    directory = []
+    try:
+        directory = await github_stock_directory("nse")
+    except Exception:
+        directory = []
+    dir_names = {d["symbol"]: (d.get("name") or "") for d in directory}
+    pool = sorted(set(KNOWN_TICKERS) | set(dir_names.keys()) | set(db.distinct_symbols())
+                  | {w["symbol"] for w in db.list_watchlist()})
+    if not qu:
+        defaults = list(KNOWN_TICKERS[:12])
+        return {"suggestions": defaults,
+                "items": [{"s": s, "n": dir_names.get(s, "")} for s in defaults],
+                "directory_symbols": len(dir_names), "can_open_any": True,
+                "hint": "Type a stock symbol or company name — full NSE list loaded."}
+    starts = [s for s in pool if s.startswith(qu)]
+    contains = [s for s in pool if qu in s and s not in starts]
+    name_hits = []
+    if len(raw) >= 2 and len(starts) + len(contains) < 12:
+        words = [w for w in re.split(r"[^a-z0-9]+", raw.lower()) if len(w) >= 2]
+        if words:
+            name_hits = [s for s in pool
+                         if s not in starts and s not in contains
+                         and all(w in (dir_names.get(s, "") or "").lower() for w in words)][:8]
+    out = (starts + contains + name_hits)[:12]
+    custom = qu if (len(qu) >= 2 and qu not in out and len(qu) <= 20
+                    and all(c.isalnum() or c in "&.-" for c in qu)) else None
+    return {"suggestions": out,
+            "items": [{"s": s, "n": dir_names.get(s, "")} for s in out],
+            "custom_ticker": custom, "directory_symbols": len(dir_names),
+            "hint": ("Press Enter to open/autofetch " + custom + " online.") if custom else "Press Enter to open."}
 
 @app.get("/api/overview")
 def overview(user: str = Depends(require_owner)):
@@ -436,6 +627,20 @@ def export_csv(symbol: str, user: str = Depends(require_owner)):
     return PlainTextResponse(out.getvalue(), media_type="text/csv",
                              headers={"Content-Disposition": f'attachment; filename="{symbol}.csv"'})
 
+@app.get("/api/storage")
+def storage(user:str=Depends(require_owner)):
+    return db.storage_stats()
+
+
+@app.delete("/api/data")
+def delete_all_data(confirm:str=Query(""), user:str=Depends(require_owner)):
+    # Double safety: caller must send ?confirm=DELETE_ALL
+    if confirm != "DELETE_ALL":
+        raise HTTPException(400, "Send ?confirm=DELETE_ALL to clear ALL Neon data. This cannot be undone.")
+    deleted = db.clear_all_data()
+    return {"deleted_rows": deleted, "note": "ALL Neon records + user tables cleared. Re-fetch/re-import to restore. This cannot be undone."}
+
+
 @app.delete("/api/data/{symbol}")
 def delete_symbol(symbol: str, user: str = Depends(require_owner)):
     deleted = db.delete_symbol_data(symbol)
@@ -449,6 +654,45 @@ class WatchIn(BaseModel):
 @app.get("/api/watchlist")
 def get_watch(user: str = Depends(require_owner)):
     return {"watchlist": db.list_watchlist()}
+
+@app.get("/api/watchlist/quotes")
+def watch_quotes(user: str = Depends(require_owner)):
+    """Compact Kite-style watchlist: latest stored close + 1-day change for every
+    watchlist stock, plus any bid/ask depth that a stored row actually carries
+    (free sources usually don't — then depth is null and the UI says so honestly)."""
+    from .features import _series
+    out = []
+    for w in db.list_watchlist():
+        sym = w["symbol"]
+        q = {"symbol": sym, "note": w.get("note") or "", "last_close": None,
+             "change_1d_pct": None, "last_session": None, "depth": None}
+        try:
+            rows = _series(sym)
+        except Exception:
+            rows = []
+        if rows:
+            last = rows[-1]
+            lc = last.get("adj_close") if last.get("adj_close") is not None else last.get("close")
+            q["last_close"] = lc
+            q["last_session"] = last.get("session_date")
+            if len(rows) >= 2 and lc is not None:
+                prev = rows[-2]
+                pc = prev.get("adj_close") if prev.get("adj_close") is not None else prev.get("close")
+                if pc:
+                    try:
+                        q["change_1d_pct"] = round((float(lc) / float(pc) - 1) * 100, 2)
+                    except Exception:
+                        pass
+            bid = last.get("bid_price") if last.get("bid_price") is not None else last.get("bid")
+            ask = last.get("ask_price") if last.get("ask_price") is not None else last.get("ask")
+            bq = last.get("bid_quantity") if last.get("bid_quantity") is not None else last.get("bid_qty")
+            aq = last.get("ask_quantity") if last.get("ask_quantity") is not None else last.get("ask_qty")
+            if bid is not None or ask is not None:
+                q["depth"] = {"bid": bid, "ask": ask, "bid_qty": bq, "ask_qty": aq,
+                              "session_date": last.get("session_date")}
+        out.append(q)
+    return {"quotes": out,
+            "note": "Prices are your latest stored closes. Bid/ask depth appears only when a stored row carries it — ORBIT's free sources give prices only, so it is usually null rather than invented."}
 
 @app.post("/api/watchlist")
 def post_watch(body: WatchIn, user: str = Depends(require_owner)):

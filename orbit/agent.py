@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from . import db
 from .quality import validate_rows, reconcile
 from .sources import (
-    tej_bundle, yahoo_bundle, github_archive_bars, world_bank_macro,
+    tej_bundle, yahoo_bundle, github_archive_bars, github_directory_lookup, world_bank_macro,
     normalize_tej_actions, TEJ_TERMS, YAHOO_TERMS, GITHUB_TERMS,
 )
 
@@ -28,7 +28,7 @@ def record(dataset, symbol, obs_date, source, group, payload, status="unchecked"
 
 
 class RetrievalAgent:
-    async def acquire(self, symbols, exchange="nse", lookback_days=1825, datasets=None):
+    async def acquire(self, symbols, exchange="nse", lookback_days=1825, datasets=None, persist=True):
         datasets = set(datasets or ["market_daily", "financials", "events", "instruments"])
         allowed = {"market_daily", "financials", "events", "instruments", "macro_context"}
         unknown = datasets - allowed
@@ -95,9 +95,10 @@ class RetrievalAgent:
                            for row in fallback}
                 }
 
-            if need_market:
+            if need_market and persist:
                 # Remove old consensus in the refreshed date window before writing:
                 # a date that now conflicts must not remain as a stale previously-verified bar.
+                # persist=False (live preview) must NEVER delete Neon rows.
                 db.delete_records("market_daily", symbol, "ORBIT_CONSENSUS",
                                   start.isoformat(), end.isoformat())
                 provider_sets = [
@@ -145,8 +146,28 @@ class RetrievalAgent:
                     writes.append(record("events", symbol, event["event_date"], "tejhq",
                                          "tejhq_end_of_day", event, "source_returned", [], TEJ_TERMS,
                                          record_key=_stable_key(event)))
+            # GitHub library (Data Server): security directory enrichment for ANY ticker.
+            gh_dir = {}
+            if need_instruments:
+                try:
+                    gh_dir = await github_directory_lookup(symbol, exchange) or {}
+                except Exception:
+                    gh_dir = {}
+                if gh_dir:
+                    writes.append(record("instruments", symbol, "", "github_indian_market_archive",
+                        "community_assembled_personal_research", gh_dir, "archive_single_source",
+                        ["community_assembled_dataset", "personal_noncommercial_research_licence"],
+                        GITHUB_TERMS, record_key=exchange.upper() + ":" + symbol + ":github_dir"))
             if yahoo_data:
                 _, financials, events, instrument = yahoo_data
+                if isinstance(instrument, dict) and gh_dir:
+                    # Merge GitHub directory facts into Yahoo instrument (analysis step before send to ORBIT).
+                    for _k in ("company_name", "isin", "series", "face_value"):
+                        if not instrument.get(_k) and gh_dir.get(_k):
+                            instrument[_k] = gh_dir.get(_k)
+                    if not instrument.get("sector") and gh_dir.get("sector"):
+                        instrument["sector"] = gh_dir.get("sector")
+                    instrument["github_directory_source"] = gh_dir.get("source")
                 if need_financials:
                     for item in financials:
                         writes.append(record("financials", symbol, item["period_end"], "yahoo",
@@ -195,8 +216,17 @@ class RetrievalAgent:
                 summaries.append({"dataset": "macro_context", "status": "unavailable",
                                   "error": type(exc).__name__})
 
-        saved = db.save_records(writes)
-        db.save_run(started, symbols, {"symbols": summaries, "records_written": saved,
-                                      "datasets_requested": sorted(datasets)})
+        # Return structured analysis to ORBIT (for Fundamentals display).
+        # persist=False = live preview only, nothing written to Neon.
+        saved = db.save_records(writes) if persist else 0
+        if persist:
+            db.save_run(started, symbols, {"symbols": summaries, "records_written": saved,
+                                          "datasets_requested": sorted(datasets)})
+        structured = {}
+        for _w in writes:
+            if _w.get("dataset") == "financials":
+                structured.setdefault(_w["symbol"], []).append(_w["payload"])
         return {"started_at": started, "symbols": summaries, "records_written": saved,
+                "persisted": bool(persist),
+                "structured_financials": structured,
                 "datasets_requested": sorted(datasets)}
